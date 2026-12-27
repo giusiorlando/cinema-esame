@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cinema-esame</title>
+<style>
+:root{
+  --bg:#0d0c0b;--panel:#191714;--ink:#ece6d9;--muted:#a59d8d;--line:#37322a;--accent:#d8cdb4;
+  --display:"Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --text:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --ui:"Avenir Next",Avenir,"Gill Sans",system-ui,sans-serif;
+}
+body.color{--accent:#ffb15c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.65 var(--text);overflow-x:hidden}
+canvas#warp{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line);font:600 12px var(--ui);letter-spacing:.12em;text-transform:uppercase;padding:11px 16px}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.menu{display:flex;justify-content:center;gap:8px;padding:18px 14px 0}
+.menu{flex-wrap:wrap}
+.storia{max-width:800px;margin:0 auto;padding:26px 22px 60px}
+.art+.art{border-top:1px solid var(--line);margin-top:56px;padding-top:44px}
+.art .intro{font-size:21px;margin-bottom:22px}
+.art p{margin-bottom:18px}
+.art h3{font:400 28px/1.2 var(--display);color:var(--accent);margin:34px 0 12px}
+.photos{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:0 0 28px}
+figure{flex:1 1 210px;max-width:360px}
+figure img{display:block;width:100%;height:300px;object-fit:contain;background:var(--panel);border:1px solid var(--line)}
+figcaption{font-size:14px;line-height:1.35;margin-top:6px}
+.sommario{margin-bottom:56px}
+.sommario h2{font:400 36px var(--display);margin-bottom:14px}
+.sommario ol{list-style:none;border-top:1px solid var(--line)}
+.sommario button{display:grid;grid-template-columns:118px 1fr auto;gap:14px;align-items:baseline;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);padding:12px 4px;text-transform:none;letter-spacing:0;font:400 15px/1.45 var(--text)}
+.sommario button:hover{background:var(--panel)}
+.sommario b{font:400 17px var(--display);color:var(--accent)}
+.sommario strong{display:block;font:400 21px/1.25 var(--display)}
+.sommario span span{display:block;color:var(--muted);margin-top:2px}
+@media(max-width:600px){.sommario button{grid-template-columns:1fr auto}.sommario b{grid-column:1/-1}}
+.art p.fonti{font:11px/1.6 var(--ui);color:var(--muted);margin-top:-6px}
+.fonti a{color:inherit}
+figcaption a{color:inherit}
+figcaption small{display:block;font:11px/1.4 var(--ui);color:var(--muted);margin-top:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);padding:18px;font-size:16px;line-height:1.55}
+.card b.t{display:block;font:400 22px/1.2 var(--display);margin-bottom:4px}
+.card span.d{display:block;font:600 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.inter{border:3px double var(--muted);text-align:center;padding:28px 22px;margin:30px 0;font:italic 24px/1.35 var(--display)}
+.inter cite{display:block;font:600 11px var(--ui);letter-spacing:.18em;text-transform:uppercase;font-style:normal;color:var(--muted);margin-top:12px}
+.lista{list-style:none;margin:20px 0}
+.lista li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:17px}
+.lista b{font:400 20px var(--display);color:var(--accent)}
+.menu button[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+body[data-view=tempo] :is(.storia,.quiz,.glos),body[data-view=storia] :is(header,.dock,main,.quiz,.glos),body[data-view=quiz] :is(header,.dock,main,.storia,.glos),body[data-view=glossario] :is(header,.dock,main,.storia,.quiz){display:none}
+body[data-view=generi] .finder{padding-top:30px;min-height:70vh}
+body[data-view=generi] .results{max-height:none}
+header{text-align:center;padding:30px 20px 16px}
+h1{font:600 12px var(--ui);letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
+#clock{font:400 clamp(92px,21vw,210px)/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums;text-shadow:0 0 50px rgba(255,235,200,.22);margin:6px 0 2px}
+#era{font:600 12px var(--ui);letter-spacing:.2em;text-transform:uppercase;min-height:1.6em}
+
+.dock{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+.dock::after{content:"";position:absolute;left:50%;top:0;width:0;height:0;border:7px solid transparent;border-top-color:var(--accent);transform:translateX(-50%)}
+#rail{display:flex;overflow-x:auto;list-style:none;padding:0 50%;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#rail li{flex:none;display:flex}
+#rail li.gap{margin-left:26px}
+#rail button{border:0;width:66px;padding:24px 0 16px;letter-spacing:.02em;font-size:14px;color:var(--muted);
+  background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 11px) top/100% 10px no-repeat}
+#rail button:hover{color:var(--ink)}
+#rail button[aria-current]{color:var(--accent);font-size:19px}
+
+main{max-width:760px;margin:0 auto;padding:44px 22px 30px;min-height:56vh}
+#story{transition:opacity .25s,filter .25s,transform .25s}
+#story.away{opacity:0;filter:blur(8px);transform:scale(1.04)}
+.place{font:600 12px var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+h2{font:400 clamp(34px,6vw,56px)/1.08 var(--display);margin:8px 0 20px}
+h2:focus{outline:none}
+#story p{margin-bottom:18px}
+#story ul{list-style:none;margin-top:28px;border-top:1px solid var(--line)}
+#story li{padding:11px 0;border-bottom:1px solid var(--line);font-size:17px}
+.step{display:flex;justify-content:space-between;gap:10px;margin-top:44px}
+
+.demo{background:var(--panel);border:1px solid var(--line);padding:18px;margin-top:28px}
+.demo b{display:block;font:600 12px var(--ui);letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}
+.demo canvas,.demo svg{display:block;width:100%;height:auto;background:#d9d3c4;border:8px solid #000}
+.demo label{display:flex;gap:14px;align-items:center;margin-top:14px;font:600 13px var(--ui)}
+.demo input{flex:1;accent-color:var(--ink)}
+.demo p{font-size:16px;margin:8px 0 0!important}
+
+.films{margin-top:36px}
+.films h3{font:600 12px var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.films h4.more{font:400 26px var(--display);margin:14px 0 10px}
+.cols h4{font:400 26px var(--display);margin-bottom:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);padding:14px 16px;margin-bottom:10px}
+.box strong{display:block;font:400 21px/1.25 var(--display)}
+.box span{display:block;font:600 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+#story .none{color:var(--muted);font-size:15px}
+@media(max-width:600px){.cols{grid-template-columns:1fr}}
+.finder{max-width:760px;margin:0 auto;padding:6px 22px 22px}
+#q{width:100%;background:var(--panel);border:1px solid var(--line);padding:13px 14px;font:600 14px var(--ui)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.chips button{padding:8px 11px;font-size:11px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.label{font:600 11px var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-align:center;margin:16px 0 0}
+.chips+.label{margin-top:18px}
+.label+.chips{margin-top:8px}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;font-size:15px;color:var(--muted)}
+.results{list-style:none;max-height:300px;overflow-y:auto;border-top:1px solid var(--line);margin-top:10px}
+.results button{display:grid;grid-template-columns:52px 1fr;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);padding:9px 4px;text-transform:none;letter-spacing:0;font:400 17px/1.35 var(--text)}
+.results button:hover{background:var(--panel)}
+.results b{color:var(--accent);font-weight:400;font-family:var(--display)}
+.results small{display:block;font:600 11px var(--ui);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+#rail button.hit{color:var(--bg);background:var(--accent)}
+.box em{display:block;font-size:14px;color:var(--accent);margin-top:2px}
+.box.hit{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+main{scroll-margin-top:70px}
+@media(prefers-reduced-motion:reduce){#story{transition:none}}
+/* titoli e sottotitoli in sans serif, paragrafi invariati */
+h1,h2,h3,h4{font-family:var(--display)!important}
+h2,.art h3{font-weight:600!important;letter-spacing:-.01em}
+.art p.intro,.sommario span span,.box em{font-family:var(--display);font-style:normal}
+.inter{font-style:normal}
+.quiz{max-width:680px;margin:0 auto;padding:40px 22px 70px;min-height:70vh}
+.quiz h2{font-size:30px;line-height:1.25;margin:10px 0 22px}
+.quiz .opt{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;font:500 17px/1.4 var(--ui);padding:14px 16px;margin-bottom:10px;background:var(--panel)}
+.quiz .opt:disabled{opacity:1}
+.quiz .opt.ok{border-color:#6fbf73;background:#1f3322}
+.quiz .opt.no{border-color:#e0736b;background:#3a1f1d}
+.quiz .esito{min-height:1.7em;margin:6px 0 18px}
+.quiz .errori{list-style:none;margin:22px 0;border-top:1px solid var(--line)}
+.quiz .errori li{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}
+.quiz .errori b{display:block;font:600 15px var(--ui)}
+.quiz .row{display:flex;gap:8px;flex-wrap:wrap}
+.quiz.modi{min-height:0;padding-bottom:0;display:flex;gap:8px;flex-wrap:wrap}
+.modi [aria-pressed=true]{background:var(--ink,#eee);color:var(--bg,#111)}
+.quiz[hidden]{display:none}
+#aperte article{margin-bottom:44px}
+#aperte h3{font-size:20px;line-height:1.35;margin-bottom:12px}
+#aperte textarea{width:100%;box-sizing:border-box;min-height:322px;resize:vertical;padding:0 14px;border:1px solid var(--line);background:var(--panel) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-attachment:local;color:inherit;font:17px/32px var(--ui)}
+#aperte .row{margin:10px 0;align-items:center}
+#aperte .parole{font:12px var(--ui);opacity:.7}
+#aperte .voto li{list-style:none;margin:0 0 10px;font:15px/1.5 var(--ui)}
+#aperte .voto li.ok b{color:#6fbf73}
+#aperte .voto li.no b{color:#e0736b}
+.glos{max-width:680px;margin:0 auto;padding:36px 22px 70px;min-height:70vh}
+.glos h2{font-size:21px;margin:32px 0 8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cols>div:has(>.none){display:none}
+.cols:not(:has(.box)){display:block}
+.cols:not(:has(.box))>div:first-child{display:block}
+.cols:not(:has(.box))>div:first-child h4{display:none}
+.films:has(h4.more) .cols:not(:has(.box)){display:none}
+#su{position:fixed;right:16px;bottom:18px;z-index:20;background:var(--panel);width:46px;height:46px;padding:0;font-size:20px}
+#su[hidden]{display:none}
+.quiz .scelta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px;font:600 12px var(--ui);color:var(--muted)}
+.quiz .scelta button{padding:8px 12px}
+.quiz .scelta button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.quiz progress{width:100%;height:6px;accent-color:var(--accent);margin-bottom:12px}
+.studiato{margin-top:8px}
+.studiato[aria-pressed=true]{border-color:#6fbf73;background:#1f3322}
+#fatti{font:600 13px var(--ui);color:var(--muted);margin-bottom:12px}
+.sommario li.fatto i{color:#6fbf73}
+.art{scroll-margin-top:12px}
+@media(max-width:600px){
+  .menu{position:fixed;left:0;right:0;bottom:0;z-index:30;flex-wrap:nowrap;gap:0;padding:0 0 env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--line)}
+  .menu button{flex:1;min-width:0;border:0;min-height:54px;padding:8px 2px;font-size:10px;letter-spacing:.04em}
+  .menu .lungo{display:none}
+  body{padding-bottom:62px}
+  #su{bottom:72px}
+  header{padding:16px 16px 10px}
+}
+.fig{display:block;width:100%;max-width:440px;height:auto;aspect-ratio:16/9;margin:12px 0 4px;border:1px solid var(--line);background:#191613}
+.glos .voce{border-bottom:1px solid var(--line);padding:14px 0}
+.glos h3{font:600 16px var(--ui);margin-bottom:4px}
+</style>
+</head>
+<body data-view="tempo">
+<canvas id="warp" aria-hidden="true"></canvas>
+
+<nav class="menu" aria-label="Menu principale">
+  <button type="button" data-view="tempo" aria-current="page"><span class="lungo">Macchina del </span>tempo</button>
+  <button type="button" data-view="storia">Storia</button>
+  <button type="button" data-view="glossario">Glossario</button>
+  <button type="button" data-view="quiz">Quiz</button>
+</nav>
+
+<header>
+  <h1>La macchina del tempo del cinema</h1>
+  <div id="clock" aria-hidden="true">1895</div>
+  <p id="era"></p>
+</header>
+
+<div class="storia">
+<nav class="sommario" aria-label="Sommario"><h2>In breve</h2><ol id="sommario"></ol></nav>
+<article class="art" id="art-precinema" data-title="Prima del cinema"><p class="place">Capitolo 1 · 1600 – 1894</p><h2>Prima del cinema</h2><p class="intro">L’idea di condividere immagini è molto più antica della pellicola. Restava un problema da risolvere: il movimento.</p>
+  <div class="photos"><figure><img src="https://upload.wikimedia.org/wikipedia/commons/1/17/Zoopraxiscope_16485u.jpg" alt="Un disco per lo zooprassiscopio di Muybridge" loading="lazy" referrerpolicy="no-referrer"><figcaption>Un disco per lo zooprassiscopio di Muybridge<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Zoopraxiscope_16485u.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · pubblico dominio</small></figcaption></figure></div><p>Nel Seicento la <strong>lanterna magica</strong> proietta immagini dipinte. La <strong>camera oscura</strong> fa entrare la luce da un forellino e disegna il mondo su una parete. Nell’Ottocento arriva la fotografia: Niépce fissa la veduta dalla finestra di Le Gras con un’esposizione lunghissima, il dagherrotipo di Daguerre accorcia i tempi. I primi teorici chiameranno il cinema “fotografia animata”.</p>
+  <div class="cards">
+    <div class="card"><b class="t">Plateau</b><span class="d">Fenachistoscopio</span>Un disco con disegni leggermente diversi: facendolo girare, la figura sembra muoversi.</div>
+    <div class="card"><b class="t">Muybridge</b><span class="d">Zooprassiscopio</span>Scompone in fotografie il galoppo dei cavalli e lo ricompone proiettandolo.</div>
+    <div class="card"><b class="t">Marey</b><span class="d">Cronofotografia</span>Analizza il movimento da scienziato e smentisce secoli di pittura sul galoppo.</div>
+    <div class="card"><b class="t">Reynaud</b><span class="d">Prassinoscopio</span>Proietta in pubblico sequenze di fotogrammi disegnati.</div>
+    <div class="card"><b class="t">Edison</b><span class="d">Kinetoscopio</span>Film di 20–30 secondi da guardare uno alla volta, pagando una moneta. Un’esperienza solitaria, simile a quella dei nostri schermi.</div>
+  </div>  <h3>Il movimento, un’illusione</h3>
+  <p>Per Plateau la percezione del movimento dipende dalla persistenza delle immagini sulla retina, una spiegazione poi smentita. La scomposizione del movimento studiata da Marey offre invece la tecnica come garanzia di verità: per secoli si era creduto che il cavallo al galoppo tenesse distese insieme zampe anteriori e posteriori.</p>
+  <p>Il confronto con la pittura è decisivo: per secoli era stata l’unica garanzia di duplicazione della realtà, ma di fronte al cinema passa in secondo piano e diventa soprattutto espressione di creatività personale.</p>
+</article>
+<article class="art" id="art-origini" data-title="Lumière e Méliès"><p class="place">Capitolo 2 · 1895 – 1902</p><h2>Lumière e Méliès</h2><p class="intro">Due strade nascono quasi insieme: filmare la realtà e inventare mondi.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Lumi%C3%A8re_brothers.jpg/960px-Lumi%C3%A8re_brothers.jpg" alt="I fratelli Lumière" loading="lazy" referrerpolicy="no-referrer"><figcaption>I fratelli Lumière<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Lumi%C3%A8re_brothers.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore sconosciuto · pubblico dominio</small></figcaption></figure><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Institut_Lumi%C3%A8re_-_CINEMATOGRAPHE_Camera.jpg/960px-Institut_Lumi%C3%A8re_-_CINEMATOGRAPHE_Camera.jpg" alt="Il Cinématographe" loading="lazy" referrerpolicy="no-referrer"><figcaption>Il Cinématographe<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Institut_Lumi%C3%A8re_-_CINEMATOGRAPHE_Camera.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Victorgrigas · CC BY-SA 4.0</small></figcaption></figure><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/M%C3%A9li%C3%A8s_portrait_%28cropped%29.png/960px-M%C3%A9li%C3%A8s_portrait_%28cropped%29.png" alt="Georges Méliès" loading="lazy" referrerpolicy="no-referrer"><figcaption>Georges Méliès<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:M%C3%A9li%C3%A8s_portrait_%28cropped%29.png" target="_blank" rel="noopener">Wikimedia Commons</a> · Georges Méliès · pubblico dominio</small></figcaption></figure></div><p>Louis e Auguste Lumière, figli di un fotografo e industriali di materiali fotografici, non inventano tutto da soli: il loro <strong>Cinématographe</strong> riunisce le ricerche di molti. Ma riprende e proietta, a circa 16 fotogrammi al secondo, davanti a un pubblico che guarda insieme. La proiezione a pagamento del 28 dicembre 1895 diventa per convenzione la data di nascita del cinema.</p>
+  <p>Le loro <strong>“vedute”</strong> (il catalogo ne conterà 1.422) sono una sola inquadratura di circa 50 secondi, a camera quasi sempre fissa, con tutto a fuoco e la vita che scappa da ogni lato. Un imbonitore le commenta in sala.</p>
+  <ul class="lista">
+    <li><b>1895</b><div><strong>L’uscita dalle officine Lumière</strong>: operaie che si muovono in ogni direzione; l’occhio non sa dove posarsi.</div></li>
+    <li><b>1895</b><div><strong>L’innaffiatore innaffiato</strong>: un antenato del film comico, recitato come su un palcoscenico.</div></li>
+    <li><b>1896</b><div><strong>L’arrivo di un treno</strong>: ripreso di sbieco, il treno ingrandisce fino a uscire dal quadro. Gli spettatori rimasero sconvolti all’idea che il treno potesse investirli.</div></li>
+  </ul>
+  <h3>Il mago Méliès</h3>
+  <p>Illusionista, Georges Méliès capisce che la macchina può mentire. Ferma la ripresa, sostituisce un oggetto o un attore, riparte: è il <strong>montaggio-trucco</strong>. Fonda la Star Film, costruisce favole burlesche e, con <em>Viaggio nella Luna</em> (1902, quadri fissi come pitture animate), apre la strada alla fantascienza. Vendeva le copie invece di noleggiarle e finì in povertà.</p>
+  <div class="inter">I Lumière mostrano lo straordinario dell’ordinario.<br>Méliès mette in scena mondi straordinari.</div>  <h3>Edison e i Lumière</h3>
+  <p>Edison offre un’evasione dalla realtà: eventi straordinari e prove di abilità, come il tiro al piattello, da guardare da soli. I Lumière puntano sul contrario: documentare la realtà e conservare tracce della vita che scorre, vincendo così la morte. Il declino del Kinetoscopio è legato proprio al fatto che il cinema è un evento collettivo.</p>
+  <h3>Dai caffè alle sale</h3>
+  <p>Le prime proiezioni si tengono in sedi precarie, come caffè e sale da ballo, o dentro spettacoli che esistono già, come il circo e il varietà. Poi il cinema diventa un’attrazione autonoma e, in tempi rapidissimi, la forma di spettacolo più popolare. Il cinematografo gira l’Italia, l’Europa e la Russia.</p>
+</article>
+<article class="art" id="art-linguaggio" data-title="Imparare a raccontare"><p class="place">Capitolo 3 · 1899 – 1914</p><h2>Imparare a raccontare</h2><p class="intro">Il cinema diventa un linguaggio quando le inquadrature iniziano a parlarsi.</p>
+  <div class="photos"><figure><img src="https://upload.wikimedia.org/wikipedia/commons/5/51/The_Great_Train_Robbery%2C_Edwin_S._Porter%2C_Edison_Films%2C_1903_Poster.jpg" alt="The Great Train Robbery, manifesto del 1903" loading="lazy" referrerpolicy="no-referrer"><figcaption>The Great Train Robbery, manifesto del 1903<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:The_Great_Train_Robbery%2C_Edwin_S._Porter%2C_Edison_Films%2C_1903_Poster.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore sconosciuto · pubblico dominio</small></figcaption></figure></div><ul class="lista">
+    <li><b>1899</b><div><strong>The Kiss in the Tunnel</strong> (G. A. Smith): treno, bacio nel vagone, di nuovo treno. Tre inquadrature, un piccolo racconto circolare.</div></li>
+    <li><b>1900</b><div><strong>Grandma’s Reading Glass</strong> (Smith): vediamo il bambino e poi ciò che vede con la lente. Nasce la soggettiva.</div></li>
+    <li><b>1901</b><div><strong>Stop Thief! e Fire!</strong> (Williamson): azioni che continuano da uno spazio all’altro; il film a inseguimento.</div></li>
+    <li><b>1903</b><div><strong>The Great Train Robbery</strong> (Porter): 14 inquadrature, un assalto al treno, uno dei primi western. Il bandito che spara in macchina è pura attrazione; il noleggiatore poteva metterlo all’inizio o alla fine.</div></li>
+  </ul>
+  <p>Gli studiosi Gaudreault e Gunning distinguono il <strong>cinema delle attrazioni</strong>, che vuole stupire come il circo, dal <strong>cinema dell’integrazione narrativa</strong> (circa 1908–1915), in cui ogni ripresa serve la storia e agli attori è vietato guardare in macchina.</p>
+  <h3>Nasce un’industria</h3>
+  <p>Dal 1905 negli Stati Uniti si moltiplicano i <strong>Nickelodeon</strong>, sale a basso prezzo con programmi brevi. Francia, Italia e Danimarca (la Nordisk) esportano ovunque; in Francia Max Linder e in America Mack Sennett, con la Keystone e la <em>slapstick comedy</em>, inventano la comicità in serie. Intanto Edison combatte la “guerra dei brevetti”, chiusa nel 1908 dal cartello della MPPC. Chi vuole sottrarsi si sposta in California: sole tutto l’anno e un sobborgo di nome <strong>Hollywood</strong>. Con la Prima guerra mondiale l’Europa si indebolisce e il cinema americano prende il comando.</p><h3>Le regole del primo cinema</h3><p>Il “modo di rappresentazione primitivo” (Noël Burch) ha illuminazione uniforme, cinepresa frontale e fissa, fondali dipinti. Fino al 1902 i film hanno una sola inquadratura; poi si registrano più piani, ma comunicano poco tra loro.</p><p>I raccordi sono la sintassi del cinema: sullo sguardo, sul movimento e sull’asse. Con <em>Stop Thief!</em> Williamson definisce il film a inseguimento.</p>  <h3>Dall’attrazione al racconto</h3>
+  <p>Nel cinema delle attrazioni, vicino al circo, lo schermo si popola di funamboli, danzatrici, contorsionisti e clown. Con l’integrazione narrativa il racconto diventa l’elemento portante e le riprese si fanno in funzione del montaggio. Il film diventa un universo chiuso: perché lo spettatore vi sia assorbito deve sentirsi invisibile, e per questo agli attori si proibisce di guardare in macchina.</p>
+  <h3>Verso l’egemonia americana</h3>
+  <p>Le piccole compagnie di distribuzione si fondono con aziende più grandi a concentrazione verticale, che controllano produzione, distribuzione e proiezione: nascono Universal, Paramount, Warner Bros e Fox. Dal 1913 si impone il lungometraggio, incoraggiato dal successo dei film storici italiani e dei melodrammi danesi.</p>
+  <h3>Inghilterra, Francia, Danimarca</h3>
+  <p>Il montaggio arriva con la scuola di Brighton, Méliès e Porter, tra Inghilterra, Francia e Stati Uniti. In Francia nascono le serie comiche con André Deed e Max Linder; in Danimarca la Nordisk di Ole Olsen esporta ovunque.</p>
+</article>
+<article class="art" id="art-italia" data-title="L’Italia dei kolossal e delle dive"><p class="place">Capitolo 4 · 1905 – 1920</p><h2>L’Italia dei kolossal e delle dive</h2><p class="intro">Tra il 1908 e il 1914 i film italiani sono un fenomeno mondiale.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Cabiria_Poster_Metlicovitz.jpg/960px-Cabiria_Poster_Metlicovitz.jpg" alt="Il manifesto di Cabiria" loading="lazy" referrerpolicy="no-referrer"><figcaption>Il manifesto di Cabiria<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Cabiria_Poster_Metlicovitz.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Leopoldo Metlicovitz · pubblico dominio</small></figcaption></figure><figure><img src="https://upload.wikimedia.org/wikipedia/commons/4/43/Francesca_bertini%2C_1915%2C_assunta_spina.png" alt="Francesca Bertini in Assunta Spina (1915)" loading="lazy" referrerpolicy="no-referrer"><figcaption>Francesca Bertini in Assunta Spina (1915)<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Francesca_bertini%2C_1915%2C_assunta_spina.png" target="_blank" rel="noopener">Wikimedia Commons</a> · pubblico dominio</small></figcaption></figure><figure><img src="https://upload.wikimedia.org/wikipedia/commons/3/32/Lyda_Borelli%2C_ca._1900s.jpg" alt="Lyda Borelli" loading="lazy" referrerpolicy="no-referrer"><figcaption>Lyda Borelli<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Lyda_Borelli%2C_ca._1900s.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore sconosciuto · pubblico dominio</small></figcaption></figure></div><p>Filoteo Alberini apre a Roma una delle prime sale nel 1899 e produce <em>La presa di Roma</em> (1905). Nascono la Cines a Roma, l’Ambrosio e l’Itala a Torino, la Milano Films, che con <em>L’Inferno</em> (1911) realizza il primo lungometraggio italiano in cinque bobine.</p>
+  <h3>Cabiria, 1914</h3>
+  <p>Giovanni Pastrone porta sullo schermo la Roma antica con scenografie monumentali, luce ad arco elettrico e soprattutto il <strong>carrello</strong>, che brevetta nel 1912: la cinepresa attraversa lo spazio. D’Annunzio firma didascalie e prestigio, ma regia e idee sono di Pastrone.</p>
+  <h3>Le dive</h3>
+  <div class="cards">
+    <div class="card"><b class="t">Francesca Bertini</b><span class="d">Assunta Spina</span>La più misurata e moderna: gesti quotidiani, corpo rilassato, un realismo sorprendente.</div>
+    <div class="card"><b class="t">Lyda Borelli</b><span class="d">Rapsodia satanica</span>Un patto col diavolo per tornare giovane, con musica scritta apposta da Mascagni. Una figura quasi soprannaturale.</div>
+    <div class="card"><b class="t">Pina Menichelli</b><span class="d">Tigre reale</span>La donna fatale: non agisce, si offre allo sguardo, mentre la macchina da presa si avvicina.</div>
+  </div>
+  <p>Fuori dal kolossal, Emilio Ghione con il suo Za-la-Mort propone una recitazione asciutta e nervosa. Dei quasi diecimila film muti italiani ne restano meno di ottocento: la pellicola al nitrato bruciava facilmente.</p><h3>Tre filoni degli anni Dieci</h3><p>Il filone storico-mitologico (<em>Cabiria</em>, <em>Gli ultimi giorni di Pompei</em>), quello letterario, con i diritti chiesti agli scrittori (Verga, Dante, Fogazzaro), e quello realista, che anticipa il Neorealismo. A questi si aggiunge il film-diva.</p></article>
+<article class="art" id="art-griffith" data-title="Griffith e la grammatica"><p class="place">Capitolo 5 · 1908 – 1919</p><h2>Griffith e la grammatica</h2><p class="intro">David W. Griffith gira circa 450 film in sei anni e mette ordine nelle risorse del nuovo mezzo.</p>
+  <div class="photos"><figure><img src="https://upload.wikimedia.org/wikipedia/commons/9/93/David_Wark_Griffith_portrait.jpg" alt="David W. Griffith" loading="lazy" referrerpolicy="no-referrer"><figcaption>David W. Griffith<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:David_Wark_Griffith_portrait.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore sconosciuto · pubblico dominio</small></figcaption></figure></div><p>Primi piani, profondità di campo, contrasti di luce, raccordi senza errori e soprattutto il <strong>montaggio alternato</strong>: due azioni mostrate a turno che il pubblico comprende come simultanee. Il suo esempio più celebre è il <em>salvataggio all’ultimo minuto</em>.</p>
+  <ul class="lista">
+    <li><b>1915</b><div><strong>Nascita di una nazione</strong>: un capolavoro di tecnica e insieme un film apertamente razzista, con attori bianchi dipinti di nero e il Ku Klux Klan presentato come salvatore. All’uscita provocò gravi disordini.</div></li>
+    <li><b>1916</b><div><strong>Intolerance</strong>: quattro epoche intrecciate da un montaggio sempre più rapido. Fu un grave insuccesso.</div></li>
+  </ul>
+  <p>Intorno a lui cambia il modo di produrre: il <strong>producer system</strong> mette al centro il produttore, lo <strong>star system</strong> fa dell’attore il richiamo principale. Nel 1919 Chaplin, Mary Pickford, Douglas Fairbanks e Griffith fondano la United Artists per difendersi dai grandi studi.</p><h3>Il montaggio che coinvolge</h3><p>Griffith vuole costruire con il montaggio un universo continuo da materiale frammentario. In <em>Intolerance</em> si alternano la caduta di Babilonia, momenti del Vangelo, il massacro degli Ugonotti e una storia contemporanea.</p></article>
+<article class="art" id="art-urss" data-title="Il cinema della Rivoluzione"><p class="place">Capitolo 6 · 1919 – 1929</p><h2>Il cinema della Rivoluzione</h2><p class="intro">Per i sovietici il montaggio non unisce soltanto: produce idee.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Vintage_Potemkin.jpg/960px-Vintage_Potemkin.jpg" alt="Manifesto della Corazzata Potëmkin" loading="lazy" referrerpolicy="no-referrer"><figcaption>Manifesto della Corazzata Potëmkin<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Vintage_Potemkin.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore non indicato · pubblico dominio</small></figcaption></figure><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Sergei_Eisenstein_03.jpg/960px-Sergei_Eisenstein_03.jpg" alt="Sergej Ejzenštejn" loading="lazy" referrerpolicy="no-referrer"><figcaption>Sergej Ejzenštejn<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Sergei_Eisenstein_03.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore sconosciuto · pubblico dominio</small></figcaption></figure></div><p>Nella Scuola di cinema di Mosca, Lev Kulešov mostra che due immagini accostate generano un senso che nessuna ha da sola (l’<strong>effetto Kulešov</strong>). Vsevolod Pudovkin costruisce racconti lineari intorno all’attore, come in <em>La madre</em>. Sergej Ejzenštejn va oltre: il montaggio è <strong>conflitto</strong>, deve scuotere lo spettatore e portarlo all’“estasi”.</p>
+  <ul class="lista">
+    <li><b>1925</b><div><strong>Sciopero</strong>: protagonista è la massa; il massacro degli operai si alterna al macello dei buoi.</div></li>
+    <li><b>1925</b><div><strong>La corazzata Potëmkin</strong>: la scalinata di Odessa, capolavoro di ritmo ed emozione.</div></li>
+    <li><b>1928</b><div><strong>Ottobre</strong>: il “montaggio intellettuale”, come nella sequenza degli idoli.</div></li>
+  </ul><h3>L’Ottobre delle arti</h3><p>Si rifiutano narrazione tradizionale e immedesimazione. Il costruttivismo vede l’artista come un operaio e un costruttore; l’attore biomeccanico di Mejerchol’d si contrappone al naturalismo di Stanislavskij.</p>  <h3>Il cinema come idea</h3>
+  <p>Il costruttivismo vuole che l’artista lavori con un approccio scientifico e industriale: l’opera è un prodotto socialmente utile e conta la logica con cui le parti sono assemblate. Per Ejzenštejn fare un film è come costruire un ponte.</p>
+  <p>Nel <em>Montaggio delle attrazioni</em> lo scopo dell’arte è plasmare e aggredire lo spettatore con attrazioni scelte liberamente ma orientate a un preciso effetto finale.</p>
+  <h3>Due idee di attore</h3>
+  <p>Il naturalismo di Stanislavskij costruisce il personaggio dall’interno, scavando nelle emozioni dell’attore. Lo straniamento di Mejerchol’d lavora invece sul corpo: l’attore è una marionetta biomeccanica. Pudovkin cura molto l’attore in <em>La madre</em>; per la scuola di Kulešov, invece, il senso nasce dall’ordine degli elementi e dal ritmo del montaggio.</p>
+</article>
+<article class="art" id="art-avanguardie" data-title="L’Europa sperimenta"><p class="place">Capitolo 7 · 1920 – 1929</p><h2>L’Europa sperimenta</h2><p class="intro">Gli anni Venti sono il vertice del muto: il “montaggio sovrano”.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Das_Cabinet_des_Dr._Caligari.JPG/960px-Das_Cabinet_des_Dr._Caligari.JPG" alt="Il gabinetto del dottor Caligari (1920)" loading="lazy" referrerpolicy="no-referrer"><figcaption>Il gabinetto del dottor Caligari (1920)<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Das_Cabinet_des_Dr._Caligari.JPG" target="_blank" rel="noopener">Wikimedia Commons</a> · Rudolf Ledl / Fritz Bernhard · pubblico dominio</small></figcaption></figure></div><h3>Espressionismo tedesco</h3>
+  <p>Il mondo visto da una mente turbata: case sghembe, ombre dipinte, luce e tenebra come lotta tra bene e male. <em>Il gabinetto del dottor Caligari</em> (Wiene, 1920), con il sonnambulo Cesare comandato al delitto, è il primo grande modello dell’horror. Friedrich W. Murnau porta l’incubo nei luoghi reali con <em>Nosferatu</em> (1921), un Dracula a cui cambia i nomi per non pagare i diritti; poi girerà <em>Aurora</em> e <em>Tabù</em> in America.</p>
+  <h3>Impressionismo francese</h3>
+  <p>Delluc, Epstein, Dulac, L’Herbier, Gance cercano la purezza del cinema: ritmo quasi musicale e <strong>fotogenia</strong>, la qualità che la ripresa rivela nelle cose. Epstein firma <em>La caduta della casa Usher</em>; Abel Gance, con <em>Napoléon</em> (1927), mette la cinepresa dentro una battaglia di palle di neve e proietta su tre schermi.</p>
+  <h3>Surrealismo</h3>
+  <p>Sogno, desiderio, inconscio senza il controllo della ragione. In <em>Un chien andalou</em> (1929) Buñuel e Dalí accettano solo immagini che non abbiano spiegazione razionale: una nuvola taglia la luna, una lama taglia un occhio.</p>
+  <div class="inter">«Aprire le porte all’irrazionale. Accogliere soltanto le immagini che ci colpivano, senza cercare di capire il perché.»<cite>Luis Buñuel</cite></div><h3>Caligari e il caligarismo</h3><p>Il film è raccontato da un personaggio interno, Francis. Sulla scia di Wiene nasce una linea di cinema grafico detta “caligarismo”. Murnau, invece, esce negli spazi reali e usa il fuoricampo per fare paura.</p>  <h3>Luce, ombra e mostri</h3>
+  <p>La Germania del dopoguerra ha un’industria cinematografica seconda solo a quella americana. L’Espressionismo, legato alla pittura di Die Brücke e Der Blaue Reiter, popola lo schermo di vampiri, doppi e sonnambuli e fa della luce contrastata una lotta tra forze demoniache e istanze morali.</p>
+  <h3>La fotogenia</h3>
+  <p>Per Delluc è fotogenico ogni aspetto delle cose, degli esseri e delle anime che accresce la propria qualità morale attraverso la riproduzione cinematografica. In <em>La caduta della casa Usher</em>, da Poe, Epstein racconta un ritratto che, mentre si perfeziona, sembra succhiare la vita alla donna dipinta.</p>
+  <h3>Dentro Un chien andalou</h3>
+  <p>Il film comincia con «C’era una volta…», ma la storia attesa non arriva. La didascalia «otto anni dopo» è una presa in giro, perché la donna ha la stessa età. Gli attori sono sconosciuti e le musiche, un tango argentino e Wagner, sono scelte da Buñuel.</p>
+</article>
+<article class="art" id="art-hollywood" data-title="La fabbrica dei sogni"><p class="place">Capitolo 8 · 1920 – 1959</p><h2>La fabbrica dei sogni</h2><p class="intro">Studi, divi, generi: per quarant’anni Hollywood detta le regole al mondo.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Charlie_Chaplin_portrait_Getty_1739411952.jpg/960px-Charlie_Chaplin_portrait_Getty_1739411952.jpg" alt="Charlie Chaplin" loading="lazy" referrerpolicy="no-referrer"><figcaption>Charlie Chaplin<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Charlie_Chaplin_portrait_Getty_1739411952.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Strauss-Peyton Studio · pubblico dominio</small></figcaption></figure><figure><img src="https://upload.wikimedia.org/wikipedia/commons/5/57/Garbo_in_Inspiration.jpg" alt="Greta Garbo (1931)" loading="lazy" referrerpolicy="no-referrer"><figcaption>Greta Garbo (1931)<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Garbo_in_Inspiration.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Metro-Goldwyn-Mayer · pubblico dominio</small></figcaption></figure></div><p>Le grandi case controllano tutto: producono, distribuiscono e possiedono le sale. Ognuna ha il suo stile riconoscibile. Il <strong>Codice Hays</strong>, applicato dal 1934, stabilisce che cosa si può mostrare: il crimine non deve mai risultare simpatico.</p>
+  <h3>Il montaggio che non si vede</h3>
+  <p>Il <em>découpage</em> classico vuole che lo spettatore dimentichi la cinepresa: <strong>leggibilità</strong>, <strong>gerarchia</strong> tra figura e sfondo, <strong>drammatizzazione</strong>. Raccordi di sguardo, movimento e asse; regola dei 180 gradi; tre luci (principale, di riempimento, controluce).</p>
+  <h3>Divi</h3>
+  <div class="cards">
+    <div class="card"><b class="t">Charlie Chaplin</b><span class="d">Il vagabondo</span>Charlot unisce comicità e melodramma, da <em>Il monello</em> (1921) alla satira del <em>Grande dittatore</em> (1940).</div>
+    <div class="card"><b class="t">Greta Garbo</b><span class="d">Il mistero</span>Recitazione fatta di minimi movimenti del volto, scolpito dalla luce.</div>
+    <div class="card"><b class="t">Rodolfo Valentino</b><span class="d">Il latin lover</span>Ballerino pugliese diventato l’archetipo del fascino esotico.</div>
+  </div>
+  <p>Accanto a loro lavorano registi ribelli come Erich von Stroheim, il cui <em>Greed</em> (1923/24), un affresco spietato sull’avidità, fu tagliato pesantemente.</p>
+  <h3>Generi</h3>
+  <div class="cards">
+    <div class="card"><b class="t">Horror</b><span class="d">Universal</span><em>Dracula</em>, <em>Frankenstein</em>, <em>L’uomo invisibile</em>.</div>
+    <div class="card"><b class="t">Musical</b><span class="d">Broadway sullo schermo</span><em>Quarantaduesima strada</em>, Astaire e Rogers, <em>Il mago di Oz</em>.</div>
+    <div class="card"><b class="t">Screwball comedy</b><span class="d">Dialoghi a raffica</span><em>Accadde una notte</em> di Capra, <em>Susanna!</em> di Hawks: il caos porta l’amore.</div>
+    <div class="card"><b class="t">Western</b><span class="d">Il mito della frontiera</span>John Ford; più tardi <em>Mezzogiorno di fuoco</em>. Un mito che oggi leggiamo anche come imperialista e razzista.</div>
+    <div class="card"><b class="t">Gangster e noir</b><span class="d">La città di notte</span><em>Scarface</em> (1932); poi eroi disillusi e dark lady. Fritz Lang è un maestro del noir.</div>
+  </div>
+  <h3>Hitchcock, la suspense</h3>
+  <p>Dentro le regole dello studio, Alfred Hitchcock le piega a un universo di colpa, desiderio e identità. La sua suspense nasce spesso dal far sapere allo spettatore più di quanto sa il personaggio. Da <em>Notorious</em> a <em>Il delitto perfetto</em>, da <em>Psycho</em> a <em>Marnie</em>.</p>
+  <p>E quando la diva perde la scena, è Hollywood stessa a raccontarlo: in <em>Viale del tramonto</em> (Billy Wilder, 1950) Gloria Swanson è Norma Desmond, stella del muto convinta di esserlo ancora.</p><h3>Tre principi</h3><p>Il cinema classico si regge su leggibilità, gerarchizzazione e drammatizzazione. All’inizio degli anni Trenta lo studio system è guidato da Paramount, MGM, Fox, Warner e RKO, con Universal, Columbia e United come minori.</p><p>Il western racconta il mito della fondazione degli Stati Uniti; la sua età d’oro va dagli anni Trenta al 1959.</p></article>
+<article class="art" id="art-sonoro" data-title="Il cinema prende la parola"><p class="place">Capitolo 9 · 1926 – 1932</p><h2>Il cinema prende la parola</h2><p class="intro">Il muto non era mai stato silenzioso: in sala c’erano pianisti, orchestre, commentatori. Ora il suono entra nella pellicola.</p>
+  <div class="photos"><figure><img src="https://upload.wikimedia.org/wikipedia/commons/d/d2/The_Jazz_Singer_1927_Poster.jpg" alt="Il cantante di jazz (1927)" loading="lazy" referrerpolicy="no-referrer"><figcaption>Il cantante di jazz (1927)<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:The_Jazz_Singer_1927_Poster.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · autore sconosciuto · pubblico dominio</small></figcaption></figure></div><ul class="lista">
+    <li><b>1926</b><div><strong>Don Juan</strong> (Crosland, Warner): musica ed effetti sincronizzati, ancora senza dialoghi.</div></li>
+    <li><b>1927</b><div><strong>Il cantante di jazz</strong>: canzoni e poche battute. Il successo non lascia più dubbi.</div></li>
+    <li><b>1928</b><div><strong>Lights of New York</strong>: il primo film interamente parlato.</div></li>
+  </ul>
+  <p>In pochi anni la riconversione è completa; in Italia il film parlato arriva nel 1929. Non tutti applaudono: Chaplin rifiuta il dialogo, Pirandello teme che il cinema diventi schiavo della letteratura, e molte stelle del muto perdono il loro alone di mistero. La colonna sonora si compone ormai di tre materie: <strong>parole, rumori, musiche</strong>.</p><h3>Crisi e reazioni</h3><p>La transizione coincide con il crollo di Wall Street del 1929 e la depressione. Nel 1932 la riconversione è completa; il sonoro sostiene anche cinegiornali e documentari.</p>  <h3>Gli dei diventano mortali</h3>
+  <p>Il silenzio era una delle qualità più importanti delle star del muto: quando cominciano a parlare, le loro voci le rendono reali e terrene come chi le guarda.</p>
+  <p>Dopo il 1930 il cinema cerca il realismo: storie urbane, personaggi con una psicologia più approfondita, eventi spiegati da ragioni razionali. Il produttore acquista un ruolo determinante e gli studi lavorano come una catena di montaggio, con compiti rigidamente definiti.</p>
+</article>
+<article class="art" id="art-mondo" data-title="Oltre Italia e Stati Uniti"><p class="place">Capitolo 10 · 1931 – 1999</p><h2>Oltre Italia e Stati Uniti</h2><p class="intro">Gli autori di Francia, Germania, Svezia, India, Giappone e Cina che gli appunti portano come esempio.</p>
+  <h3>Germania: il fuori campo di Lang</h3>
+  <p>L’inizio di <em>M – Il mostro di Düsseldorf</em> (1931) è esemplare per l’uso espressivo del fuori campo.</p>
+  <h3>Francia: Renoir, Bresson, Tati</h3>
+  <p>Renoir usa la profondità di campo negli anni Trenta; in <em>La regola del gioco</em> (1939) il montaggio mette in evidenza il rapporto tra amore, vita e morte.</p>
+  <p>Bresson realizza un numero limitato di film, solo undici, con grande rigore: tra questi <em>Pickpocket</em> (1959).</p>
+  <p>Jacques Tati è un maestro dell’uso espressivo del rumore: in <em>Playtime</em> (1967) il suo Hulot resta legato alla tradizione del cinema comico e muto.</p>
+  <h3>Svezia: Ingmar Bergman</h3>
+  <p>Nato nel 1918, dopo il lavoro di regista teatrale dirige il primo film, <em>Kris</em>, nel 1945. Seguono <em>Monica e il desiderio</em> (1953), <em>Il settimo sigillo</em> e <em>Il posto delle fragole</em> (1957), <em>Sussurri e grida</em> (1972).</p>
+  <h3>India: Ray</h3>
+  <p><em>Il lamento sul sentiero</em> racconta di Durga, una bambina di sei anni che ruba i mango dal giardino. Gli appunti lo usano per spiegare il punto d’ascolto.</p>
+  <h3>Giappone: Mizoguchi, Ozu, Kitano</h3>
+  <p>Mizoguchi preferisce il campo lungo ai piani ravvicinati, per tenere lo spettatore a distanza.</p>
+  <p>Ozu, come Tati, viola spesso la regola dei 180 gradi e dispone liberamente la cinepresa a 360 gradi.</p>
+  <p>Kitano ricorre con insistenza al fuori campo, come in <em>L’estate di Kikujiro</em> (1999).</p>
+  <h3>Cina e Regno Unito</h3>
+  <p><em>Lanterne rosse</em> di Zhang Yimou (1991) è un esempio del rapporto tra figura e ambiente.</p>
+  <p>In una scena di <em>Riff Raff</em> di Ken Loach (1991) le parole non del tutto intelligibili sono una scelta espressiva.</p>
+</article>
+
+<article class="art" id="art-welles" data-title="Quarto potere"><p class="place">Capitolo 11 · 1941</p><h2>Quarto potere</h2><p class="intro">A venticinque anni Orson Welles rompe le regole e apre la strada al cinema moderno.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Orson_Welles_1937_cr3-4.jpg/960px-Orson_Welles_1937_cr3-4.jpg" alt="Orson Welles nel 1937" loading="lazy" referrerpolicy="no-referrer"><figcaption>Orson Welles nel 1937<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Orson_Welles_1937_cr3-4.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Carl Van Vechten · pubblico dominio</small></figcaption></figure></div><p>Dopo il celebre panico provocato in radio dalla <em>Guerra dei mondi</em> (1938), Welles ottiene dalla RKO una libertà quasi totale. La storia del magnate Kane, ispirata a William R. Hearst (che cercò di bloccare il film), comincia dalla morte e procede a ritroso, tra testimonianze che non si compongono mai del tutto.</p>
+  <p>La <strong>profondità di campo</strong> tiene a fuoco ogni piano e il <strong>piano-sequenza</strong> lascia allo spettatore scegliere dove guardare. Nella scena della firma, il piccolo Charles gioca sulla neve sullo sfondo mentre in primo piano si decide il suo destino. Il film pone un problema piuttosto che risolverlo, e lascia allo spettatore il giudizio.</p>
+  <div class="inter">«Il pubblico è l’unico giudice.»<cite>Orson Welles, a proposito di Kane</cite></div>  <h3>Kane e Hearst</h3>
+  <p>Gli somigliano la ricchezza nata da una miniera d’oro, l’impero dei giornali, il castello che ricorda Xanadu, i fallimenti politici. Al film lavorano Gregg Toland per la fotografia, Herman Mankiewicz per la sceneggiatura e Bernard Herrmann per la musica.</p>
+  <h3>Un labirinto senza centro</h3>
+  <p>Il film si apre con la morte di Kane e con il mistero di «rosa bella». L’indagine che segue non riesce a spiegarla: i flashback dei testimoni compongono un ritratto contraddittorio. Nel racconto del primo matrimonio un montaggio rapido riassume anni in pochi minuti, mentre marito e moglie appaiono sempre più distanti.</p>
+</article>
+<article class="art" id="art-neorealismo" data-title="Neorealismo"><p class="place">Capitolo 12 · 1943 – 1952</p><h2>Neorealismo</h2><p class="intro">Dalle macerie, un cinema che scende in strada.</p>
+  <div class="photos"><figure><img src="https://upload.wikimedia.org/wikipedia/commons/0/09/Roberto_Rossellini.jpg" alt="Roberto Rossellini" loading="lazy" referrerpolicy="no-referrer"><figcaption>Roberto Rossellini<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Roberto_Rossellini.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · foto di stampa · pubblico dominio</small></figcaption></figure><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Anna_Magnani_-_portrait.tif/lossy-page1-960px-Anna_Magnani_-_portrait.tif.jpg" alt="Anna Magnani" loading="lazy" referrerpolicy="no-referrer"><figcaption>Anna Magnani<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Anna_Magnani_-_portrait.tif" target="_blank" rel="noopener">Wikimedia Commons</a> · Hans Krebs · CC BY-SA 4.0</small></figcaption></figure><figure><img src="https://upload.wikimedia.org/wikipedia/commons/6/6e/Ingressostorico_cinecitta.jpg" alt="L’ingresso storico di Cinecittà" loading="lazy" referrerpolicy="no-referrer"><figcaption>L’ingresso storico di Cinecittà<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Ingressostorico_cinecitta.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Andrea Martella · CC BY-SA 4.0</small></figcaption></figure></div><p>Negli anni Trenta il regime aveva voluto l’Istituto Luce, la Mostra di Venezia (1932), Cinecittà (1937) e le commedie dei <strong>“telefoni bianchi”</strong>, specchio di un’Italia elegante che esisteva poco fuori dallo schermo; Mario Camerini però portava già la cinepresa per le strade di Milano. Con la guerra tutto cambia: storie corali, luoghi veri, attori non professionisti accanto ai professionisti, critica dell’autorità.</p>
+  <div class="cards">
+    <div class="card"><b class="t">Rossellini</b><span class="d">La cronaca</span><em>Roma città aperta</em> (1945), con la corsa di Anna Magnani; <em>Paisà</em> (1946); <em>Germania anno zero</em> (1947).</div>
+    <div class="card"><b class="t">Visconti</b><span class="d">Il melodramma</span><em>Ossessione</em> (1943), <em>La terra trema</em> (1948), <em>Bellissima</em> (1951).</div>
+    <div class="card"><b class="t">De Sica e Zavattini</b><span class="d">Il pedinamento</span><em>Sciuscià</em> (1946), <em>Ladri di biciclette</em> (1948), <em>Umberto D.</em> (1952).</div>
+    <div class="card"><b class="t">De Santis</b><span class="d">Il popolare</span><em>Riso amaro</em> (1949): lavoro delle mondine, intrigo e una nuova diva, Silvana Mangano.</div>
+  </div>
+  <p>Il critico André Bazin vede in questo cinema una lezione decisiva: rispettare la continuità del reale, lasciare allo spettatore la libertà di guardare. Poi arriva il <strong>“neorealismo rosa”</strong>, che conserva l’ambiente popolare e toglie il nero.</p><h3>Perché il 1943</h3><p>Nel 1943 gli articoli di Umberto Barbaro sanciscono l’importanza di <em>Ossessione</em>. Bazin parla di “amalgama” tra attori professionisti e non; Calvino lo chiama cinema della vicinanza.</p>  <h3>Tre film da conoscere</h3>
+  <p><em>Roma città aperta</em> parte dai fatti di don Morosini e ha al centro Pina: la sua morte, con una composizione che richiama la Pietà, è la sequenza più famosa.</p>
+  <p><em>Paisà</em> è diviso in sei episodi che risalgono l’Italia dalla Sicilia alle foci del Po, accompagnati da una voce over.</p>
+  <p><em>Germania anno zero</em> segue il piccolo Edmund nella Berlino in rovina, fino al suicidio: la negazione di ogni speranza.</p>
+  <h3>Visconti e De Santis</h3>
+  <p><em>La terra trema</em> riprende <em>I Malavoglia</em> di Verga, con luoghi reali e attori presi dalla strada, ma un narratore che parla un italiano impeccabile. <em>Riso amaro</em> di De Santis è lo spartiacque con il cinema popolare degli anni Cinquanta.</p>
+</article>
+<article class="art" id="art-cinquanta" data-title="Colore, schermo grande, nuovi corpi"><p class="place">Capitolo 13 · 1947 – 1962</p><h2>Colore, schermo grande, nuovi corpi</h2><p class="intro">La televisione svuota le sale. Hollywood risponde con il colore e i formati panoramici.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Marlon_Brando_publicity_for_One-Eyed_Jacks.png/960px-Marlon_Brando_publicity_for_One-Eyed_Jacks.png" alt="Marlon Brando" loading="lazy" referrerpolicy="no-referrer"><figcaption>Marlon Brando<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Marlon_Brando_publicity_for_One-Eyed_Jacks.png" target="_blank" rel="noopener">Wikimedia Commons</a> · Paramount Pictures · pubblico dominio</small></figcaption></figure><figure><img src="https://upload.wikimedia.org/wikipedia/commons/0/0a/Gala_de_%C3%8Enchidere_TIFF_2016_%2827490660976%29_%28cropped%29.jpg" alt="Sophia Loren nel 2016" loading="lazy" referrerpolicy="no-referrer"><figcaption>Sophia Loren nel 2016<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Gala_de_%C3%8Enchidere_TIFF_2016_%2827490660976%29_%28cropped%29.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Nuță Lucian · CC BY 2.0</small></figcaption></figure></div><p>Nel 1948 una sentenza antitrust obbliga le <em>majors</em> a cedere le sale: lo studio system comincia a sgretolarsi, mentre la “caccia alle streghe” compila liste nere di autori sospettati di comunismo.</p>
+  <h3>L’Actors Studio</h3>
+  <p>Fondato a New York nel 1947 (con Elia Kazan; Lee Strasberg lo guiderà a lungo), trasforma la lezione di Stanislavskij nel <strong>Metodo</strong>: non imitare l’emozione, ritrovarla dentro di sé.</p>
+  <div class="cards">
+    <div class="card"><b class="t">Marlon Brando</b><span class="d">Fronte del porto</span>Mormora, mastica, maneggia oggetti: virile e fragile insieme.</div>
+    <div class="card"><b class="t">James Dean</b><span class="d">La valle dell’Eden · Gioventù bruciata</span>Tre film e una morte a 24 anni: il volto di una generazione inquieta.</div>
+    <div class="card"><b class="t">Marilyn Monroe</b><span class="d">Niagara · Quando la moglie è in vacanza</span>Femme fatale e bionda ingenua: un’icona che Warhol renderà riproducibile all’infinito.</div>
+  </div>
+  <h3>Sophia Loren</h3>
+  <p>Da Pozzuoli ai concorsi di bellezza, ai fotoromanzi, fino a <em>L’oro di Napoli</em> (1954), Hollywood e l’Oscar per <em>La ciociara</em> di De Sica. Con Marcello Mastroianni forma una delle coppie più amate del cinema, da <em>Peccato che sia una canaglia</em> a <em>Una giornata particolare</em> di Scola (1977), dove spoglia la diva di ogni splendore.</p></article>
+<article class="art" id="art-autori" data-title="Il regista è un autore"><p class="place">Capitolo 14 · 1950 – 1975</p><h2>Il regista è un autore</h2><p class="intro">Film che chiedono uno spettatore attivo e si riconoscono da un solo fotogramma.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Federico_Fellini_010.jpg/960px-Federico_Fellini_010.jpg" alt="Federico Fellini" loading="lazy" referrerpolicy="no-referrer"><figcaption>Federico Fellini<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Federico_Fellini_010.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Italiamia · pubblico dominio</small></figcaption></figure><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Michelangelo_Antonioni_portrait_%28cropped%29.jpg/960px-Michelangelo_Antonioni_portrait_%28cropped%29.jpg" alt="Michelangelo Antonioni" loading="lazy" referrerpolicy="no-referrer"><figcaption>Michelangelo Antonioni<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Michelangelo_Antonioni_portrait_%28cropped%29.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Bibliothèque nationale de France · pubblico dominio</small></figcaption></figure></div><div class="cards">
+    <div class="card"><b class="t">Federico Fellini</b><span class="d">La dolce vita, 1960</span>Realtà e spettacolo si confondono. Il racconto si apre in frammenti, via Veneto è ricostruita in studio e “paparazzo” diventa una parola.</div>
+    <div class="card"><b class="t">Michelangelo Antonioni</b><span class="d">L’avventura, 1960</span>Tempi della vita, personaggi ai margini, incomunicabilità. Una ragazza scompare e il film smette di cercarla. Seguono <em>La notte</em>, <em>L’eclisse</em>, <em>Deserto rosso</em>.</div>
+    <div class="card"><b class="t">Ingmar Bergman</b><span class="d">Il settimo sigillo, 1957</span>Un cavaliere gioca a scacchi con la Morte. Il primo piano diventa indagine dell’anima, fino a <em>Sussurri e grida</em>.</div>
+    <div class="card"><b class="t">Robert Bresson</b><span class="d">Pickpocket, 1959</span>Stile spoglio, attori senza enfasi, mani e frammenti di spazio.</div>
+    <div class="card"><b class="t">Pier Paolo Pasolini</b><span class="d">Accattone, 1961</span>Il sottoproletariato romano guardato con la pittura sacra e Bach. Poi <em>La ricotta</em>, <em>Il Vangelo secondo Matteo</em>, <em>Teorema</em>, la “Trilogia della vita”, <em>Salò</em>.</div>
+  </div>  <h3>Antonioni, guardare e vedere</h3>
+  <p>Con Antonioni lo spettatore non è più al centro: deve restare sveglio e leggere il film. I personaggi stanno ai margini del quadro, gli ambienti producono senso più dei corpi e i tempi somigliano a quelli della vita.</p>
+  <p>I suoi temi sono la solitudine e l’alienazione nella società dei consumi, l’incomunicabilità e la modernità industriale. <em>L’avventura</em> compone con <em>La notte</em>, <em>L’eclisse</em> e <em>Deserto rosso</em> la tetralogia dell’incomunicabilità.</p>
+</article>
+<article class="art" id="art-commedia" data-title="Commedia all’italiana"><p class="place">Capitolo 15 · 1958 – 1975</p><h2>Commedia all’italiana</h2><p class="intro">Far ridere raccontando cose drammatiche: un genere che è solo nostro.</p>
+  <div class="photos"><figure><img src="https://upload.wikimedia.org/wikipedia/commons/8/81/Vittorio_Gassman.jpg" alt="Vittorio Gassman" loading="lazy" referrerpolicy="no-referrer"><figcaption>Vittorio Gassman<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Vittorio_Gassman.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Elena Torre · CC BY-SA 2.0</small></figcaption></figure></div><p>Il boom economico porta automobili, autostrade, televisione e nuovi vizi. Gassman, Sordi, Tognazzi, Manfredi diventano le maschere dell’italiano medio: furbo, individualista, spesso sconfitto. Il lieto fine non è più garantito.</p>
+  <ul class="lista">
+    <li><b>1958</b><div><strong>I soliti ignoti</strong> (Monicelli): una banda di incapaci e un racconto corale.</div></li>
+    <li><b>1959</b><div><strong>La grande guerra</strong> (Monicelli): la retorica della vittoria lascia il posto a soldati impauriti.</div></li>
+    <li><b>1962</b><div><strong>Il sorpasso</strong> (Risi): due giorni di Ferragosto tra un quarantenne spericolato e uno studente timido, fino al tragico finale.</div></li>
+    <li><b>1963</b><div><strong>I mostri</strong> (Risi): la versione più cinica, a episodi.</div></li>
+  </ul><h3>Fatti veri</h3><p>Molte commedie partono da fatti accaduti: <em>I soliti ignoti</em> dalla banda di via Osoppo, <em>Tutti a casa</em> dal disastro di Balvano, <em>Il vedovo</em> dal delitto Fenaroli. Due temi ricorrenti: la maschera e il mancato lieto fine.</p></article>
+<article class="art" id="art-vague" data-title="Nouvelle Vague"><p class="place">Capitolo 16 · 1959 – 1968</p><h2>Nouvelle Vague</h2><p class="intro">Critici dei <em>Cahiers du cinéma</em>, cresciuti in cineteca, passano dietro la macchina da presa.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Fran%C3%A7ois_Truffaut_%281965%29.jpg/960px-Fran%C3%A7ois_Truffaut_%281965%29.jpg" alt="François Truffaut nel 1965" loading="lazy" referrerpolicy="no-referrer"><figcaption>François Truffaut nel 1965<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Fran%C3%A7ois_Truffaut_%281965%29.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Jack de Nijs / Anefo · CC BY-SA 3.0 NL</small></figcaption></figure><figure><img src="https://upload.wikimedia.org/wikipedia/commons/f/f9/Jean-Luc_Godard_at_Berkeley%2C_1968.jpg" alt="Jean-Luc Godard nel 1968" loading="lazy" referrerpolicy="no-referrer"><figcaption>Jean-Luc Godard nel 1968<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Jean-Luc_Godard_at_Berkeley%2C_1968.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Gary Stevens · CC BY 2.0</small></figcaption></figure></div><p>Truffaut, Godard, Rohmer, Chabrol, Rivette: camera a mano, luce naturale, troupe minime, registratori portatili. La cinepresa come una penna. Con la <strong>politica degli autori</strong> il regista diventa il primo responsabile del film.</p>
+  <ul class="lista">
+    <li><b>1959</b><div><strong>I quattrocento colpi</strong> (Truffaut): l’infanzia di Antoine Doinel, la corsa verso il mare e quello sguardo in macchina che non chiude la storia.</div></li>
+    <li><b>1960</b><div><strong>Fino all’ultimo respiro</strong> (Godard): Belmondo e Jean Seberg, battute date all’ultimo momento, strade vere e il <strong>jump cut</strong>, lo stacco che si fa vedere.</div></li>
+    <li><b>1962</b><div><strong>Jules e Jim</strong> (Truffaut): un’amicizia, un amore a tre e la libertà pagata cara.</div></li>
+  </ul>
+  <div class="inter">«Volevo far vedere che tutto era permesso.»<cite>Jean-Luc Godard</cite></div><h3>La politica degli autori</h3><p>Nata sulle pagine dei <em>Cahiers</em>, con André Bazin, giudica il film a partire dal regista. Temi: autobiografia, cinefilia, amore per i libri. La cinepresa da 16 mm e il registratore Nagra aiutano le riprese leggere.</p>  <h3>Lo splendore del vero</h3>
+  <p>Niente proiettori, attrezzature costose o complesse scenografie: si gira con la luce del giorno, per strada o negli appartamenti dei registi, con amici e troupe ridotte. La lezione è quella del Neorealismo.</p>
+  <h3>Il cinema che cita il cinema</h3>
+  <p>In <em>Fino all’ultimo respiro</em> il protagonista imita Humphrey Bogart e ne <em>I quattrocento colpi</em> il ragazzo ruba una foto di scena di <em>Monica e il desiderio</em> di Bergman. I modelli sono Renoir, Bresson, Rossellini, Hitchcock, Ray e Hawks.</p>
+  <p>Truffaut resta l’autore più legato a un racconto artigianale: con Jean-Pierre Léaud segue negli anni il personaggio di Antoine Doinel.</p>
+</article>
+<article class="art" id="art-newhollywood" data-title="New Hollywood"><p class="place">Capitolo 17 · 1967 – 1977</p><h2>New Hollywood</h2><p class="intro">Il Codice Hays cade, il sogno americano vacilla, al cinema vanno i giovani.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Martin_Scorsese-68749.jpg/960px-Martin_Scorsese-68749.jpg" alt="Martin Scorsese nel 2024" loading="lazy" referrerpolicy="no-referrer"><figcaption>Martin Scorsese nel 2024<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Martin_Scorsese-68749.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Harald Krichel · CC BY-SA 4.0</small></figcaption></figure><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Stanley_Kubrick_in_Dr._Strangelove_Trailer_%284%29_Cropped.jpg/960px-Stanley_Kubrick_in_Dr._Strangelove_Trailer_%284%29_Cropped.jpg" alt="Stanley Kubrick" loading="lazy" referrerpolicy="no-referrer"><figcaption>Stanley Kubrick<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Stanley_Kubrick_in_Dr._Strangelove_Trailer_%284%29_Cropped.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Columbia Pictures · pubblico dominio</small></figcaption></figure></div><p>Vietnam, assassinii politici, Watergate. Case indipendenti, piccoli budget, luoghi veri, finali amari. L’eroe senza macchia cede al <strong>perdente</strong>: Hoffman, Pacino, De Niro, Nicholson. Arriva una generazione di registi che il cinema l’ha studiato (Scorsese, Coppola, De Palma) e guarda ad Antonioni, Godard, Truffaut.</p>
+  <ul class="lista">
+    <li><b>1967</b><div><strong>Il laureato</strong> (Nichols): un ragazzo senza direzione, le canzoni di Simon &amp; Garfunkel.</div></li>
+    <li><b>1967</b><div><strong>Gangster Story</strong> (Penn): Bonnie e Clyde riletti con la contestazione e il ritmo della Nouvelle Vague.</div></li>
+    <li><b>1969</b><div><strong>Easy Rider</strong> (Hopper): la strada come ribellione.</div></li>
+    <li><b>1975</b><div><strong>Quel pomeriggio di un giorno da cani</strong> (Lumet): una rapina vera, senza eroismi.</div></li>
+    <li><b>1975</b><div><strong>Taxi Driver</strong> (Scorsese): alienazione, iperrealismo, una città notturna.</div></li>
+    <li><b>1977</b><div><strong>Guerre stellari</strong> (Lucas): ritorna il fiabesco e il suono cambia per sempre.</div></li>
+  </ul>
+  <h3>Kubrick, un caso a parte</h3>
+  <p>Lavora in Inghilterra, con le majors ma in totale autonomia. Prende i generi e li rovescia: la fantascienza filosofica di <em>2001: Odissea nello spazio</em> (1968), dove un osso lanciato in aria diventa astronave; l’horror di <em>Shining</em> (1980); la guerra di <em>Full Metal Jacket</em> (1987); la crisi di coppia di <em>Eyes Wide Shut</em> (1999).</p><h3>Un sistema nuovo</h3><p>Le grandi case diventano soprattutto distributrici e la produzione passa a piccole compagnie. Il western viene rivisto criticamente; tornano il gangster, il poliziesco, l’horror e, con la fantascienza, il fiabesco.</p>  <h3>Il decalogo</h3>
+  <p>Case di produzione indipendenti, piccoli budget, ricerca di un pubblico giovane, revisione dei generi classici, attenzione alla politica e al costume, stile vicino al documentario, riprese fuori dagli studi, rinuncia alle star patinate.</p>
+  <h3>I generi rivisti</h3>
+  <p>Il western demistifica la conquista dell’Ovest (<em>Il mucchio selvaggio</em>, <em>Little Big Man</em>); il gangster porta in scena la malinconia (<em>Chinatown</em>); il poliziesco eccede nel reale (<em>Il braccio violento della legge</em>); l’horror racconta la diversità (<em>Carrie</em>).</p>
+</article>
+<article class="art" id="art-oggi" data-title="Suono intorno, immagini al computer"><p class="place">Capitolo 18 · 1977 – oggi</p><h2>Suono intorno, immagini al computer</h2><p class="intro">Il film esce dai limiti dello schermo e può mostrare luoghi che non esistono.</p>
+  <div class="photos"><figure><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Dolby_Theater_%28September_2025%29.jpg/960px-Dolby_Theater_%28September_2025%29.jpg" alt="Il Dolby Theatre di Hollywood, sede degli Oscar" loading="lazy" referrerpolicy="no-referrer"><figcaption>Il Dolby Theatre di Hollywood, sede degli Oscar<small>Fonte: <a href="https://commons.wikimedia.org/wiki/File:Dolby_Theater_%28September_2025%29.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Busition · CC BY 4.0</small></figcaption></figure></div><p>Dal Dolby Stereo ai canali surround, nasce il <strong>sound designer</strong> (Ben Burtt inventa il ronzio delle spade laser). Con il <strong>green screen</strong> e il compositing gli ambienti possono essere ricostruiti in modo invisibile (<em>Collateral</em>, <em>Munich</em>) o dichiaratamente fantastico (<em>Inception</em>). L’analisi del film, con DVD e Blu-ray, è ormai alla portata di tutti.</p>
+  <p>E il cinema continua a guardarsi allo specchio: <em>La grande bellezza</em> di Sorrentino (2013) dialoga con la Roma di Fellini; <em>C’era una volta a… Hollywood</em> di Tarantino (2019) riscrive il 1969; <em>C’è ancora domani</em> di Paola Cortellesi torna al bianco e nero per parlare di donne.</p></article>
+<article class="art" id="art-piani" data-title="Come guardare un film"><p class="place">Contenuto extra · Il vocabolario</p><h2>Come guardare un film</h2><p class="intro">Ogni inquadratura è una scelta: quanto mostrare, da dove, per quanto tempo.</p><div class="cards">
+    <div class="card"><b class="t">Montaggio alternato</b>Azioni simultanee in luoghi diversi, mostrate a turno.</div>
+    <div class="card"><b class="t">Ellissi</b>Un salto nel tempo che elimina ciò che non serve, o nasconde ciò che conta.</div>
+    <div class="card"><b class="t">Piano-sequenza</b>Un’unica inquadratura che fa il lavoro di un’intera scena.</div>
+    <div class="card"><b class="t">Soggettiva</b>Vediamo con gli occhi del personaggio.</div>
+    <div class="card"><b class="t">Fuori campo</b>Tutto ciò che non vediamo ma che il film ci fa sentire presente.</div>
+    <div class="card"><b class="t">Suono off e over</b>Off: dentro la storia ma fuori dall’inquadratura. Over: fuori dalla storia, come un narratore.</div>
+  </div></article>
+</div>
+
+<div class="quiz modi"><button type="button" id="m-multi" aria-pressed="true">Risposta multipla</button><button type="button" id="m-open" aria-pressed="false">Domande aperte</button></div>
+<section class="quiz" id="quiz" aria-live="polite"></section>
+<section class="quiz" id="aperte" hidden></section>
+
+<section class="glos" aria-label="Glossario">
+  <div id="glist"></div>
+</section>
+
+<nav class="dock" aria-label="Linea del tempo"><ol id="rail"></ol></nav>
+
+<main>
+  <article id="story"></article>
+  <div class="step">
+    <button id="prev" type="button">← Indietro nel tempo</button>
+    <button id="next" type="button">Avanti nel tempo →</button>
+  </div>
+</main>
+
+<template id="t-fps"><div class="demo"><b>Prova: quando un disegno comincia a muoversi?</b>
+<canvas width="800" height="300" aria-label="Figura che corre"></canvas>
+<label>Fotogrammi al secondo <input type="range" min="1" max="24" value="2"><output>2</output></label><p></p></div></template>
+
+<template id="t-piani"><div class="demo"><b>Prova: la scala dei piani</b>
+<svg viewBox="0 0 1600 900" role="img" aria-label="La stessa scena inquadrata a distanze diverse">
+<rect x="-200" y="-200" width="2000" height="1300" fill="#d9d3c4"/><circle cx="1220" cy="220" r="70" fill="#b9b2a2"/>
+<path d="M-200 640L250 380 520 590 820 420 1180 620 1420 470 1800 680V1100H-200Z" fill="#8d897f"/>
+<rect x="-200" y="700" width="2000" height="400" fill="#aaa293"/>
+<g stroke="#26231f" stroke-linecap="round" fill="none"><path d="M792 665L783 757M808 665L817 757" stroke-width="12"/><path d="M783 615L768 678M817 615L840 690" stroke-width="9"/></g>
+<path d="M780 606q20-10 40 0L812 668h-24Z" fill="#514b42"/><rect x="796" y="590" width="8" height="12" fill="#b3a692"/>
+<circle cx="800" cy="578" r="17" fill="#d6c8b2"/><path d="M783 575q1-17 18-15 18 1 16 17-11-13-34-2Z" fill="#26231f"/>
+<g fill="#26231f"><circle cx="794" cy="576" r="1.6"/><circle cx="806" cy="576" r="1.6"/></g>
+<path d="M790.5 572q3.500-2 7 0M802.500 572q3.500-2 7 0M800 578l-1.600 5h2.400M795 588q5 2.500 10 0" stroke="#453b30" stroke-width=".7" fill="none"/>
+<rect x="826" y="690" width="34" height="26" rx="3" fill="#38322a"/></svg>
+<label>Avvicinati <input type="range" min="0" max="7" value="0"></label><p></p></div></template>
+
+<script>
+const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+// [anno, luogo, titolo, paragrafi, film o fatti, prova interattiva]
+// dati presi solo dagli appunti
+const S=[[1600,"Precinema","La lanterna magica",["L’idea di condividere immagini arriva nel Seicento con la lanterna magica: immagini fisse, dipinte e stilizzate. Uno dei principi del cinema è la camera oscura."]],[1800,"Precinema","La fotografia",["All’inizio dell’Ottocento nasce la fotografia: Niépce fissa la veduta dalla finestra di Le Gras, poi il dagherrotipo accorcia i tempi di posa. Plateau, Marey, Reynaud e Muybridge cercano di simulare il movimento."]],[1895,"Parigi","Nasce il cinema",["Il 28 dicembre, con la prima proiezione pubblica a pagamento del Cinématographe Lumière, è la data convenzionale della nascita del cinema. Prima, Edison aveva brevettato il Kinetoscopio, a visione individuale."],[],"fps"],[1897,"Francia","La macchina si muove",["I Lumière collocano la macchina da presa su una chiatta in movimento."]],[1899,"Inghilterra e Italia","Il primo racconto",["La scuola di Brighton collega più inquadrature. A Roma Filoteo Alberini apre la prima sala cinematografica."]],[1900,"Inghilterra","La soggettiva",["Smith alterna il campo totale ai dettagli visti dal bambino con la lente.","Con The Kiss in the Tunnel e questo film Smith, legato alla scuola di Brighton, lavora sulle inquadrature collegate."]],[1902,"Francia","Il viaggio di Méliès",["Quattordici inquadrature e un mondo fantastico: Méliès mette in scena l’ordinario dello straordinario."]],[1903,"Stati Uniti","I film di Porter",["Con La grande rapina al treno il cinema diventa luogo di evasione: uno dei primi western."]],[1905,"Stati Uniti e Italia","Nickelodeon e industria",["Negli Stati Uniti nascono i Nickelodeon, locali dedicati al cinema con biglietti a basso prezzo. In Italia la Cines produce La presa di Roma."]],[1906,"Francia","Le prime serie comiche",["Dal 1906 nascono le prime serie comiche. La loro patria è la Francia, con André Deed e Max Linder; negli anni Dieci la comicità si sviluppa poi negli Stati Uniti con Mack Sennett."]],[1908,"Stati Uniti","La guerra dei brevetti",["Si costituisce la Motion Picture Patents Company (MPPC). Griffith inizia a girare i suoi film."]],[1911,"Italia e Danimarca","Il lungometraggio",["Si arriva a film di oltre un’ora e alla suddivisione in generi.","Fuori d’Italia, in Danimarca la Nordisk di Ole Olsen esporta intrecci polizieschi e drammi sensuali."]],[1913,"Stati Uniti","Si impone il lungometraggio",["Dal 1913 il film lungo si afferma, incoraggiato dai film storici italiani e dai melodrammi danesi."]],[1914,"Italia e Stati Uniti","Cabiria",["Pastrone usa il carrello, la luce elettrica ad arco e scenografie monumentali. Negli Stati Uniti nasce il producer system."]],[1915,"Stati Uniti","Il linguaggio classico",["Con Griffith il montaggio alternato comunica la simultaneità. Il film ha però una visione razzista."],[],"piani"],[1916,"Stati Uniti","L’egemonia americana",["Intolerance intreccia quattro episodi e fu un grave fallimento. Dal 1916 il cinema americano si impone nel mondo."]],[1917,"Italia","La diva",["Lyda Borelli interpreta Rapsodia satanica, con musica di Mascagni."]],[1919,"Stati Uniti","La United Artists",["Chaplin, Pickford, Fairbanks e Griffith si ribellano al dominio delle majors."]],[1920,"Germania e URSS","Espressionismo e Scuola di Kulešov",["Scenografie deformate in Caligari. In URSS nasce la Scuola statale di cinematografia di Lev Kulešov."]],[1921,"Germania e Stati Uniti","Nosferatu e Il monello",["Murnau porta il vampiro in esterni reali; Chaplin firma il suo primo lungometraggio."]],[1923,"Stati Uniti","L’avidità",["Stroheim adatta un romanzo di Frank Norris; il film fu pesantemente rimaneggiato al montaggio."]],[1924,"Francia e Italia","Surrealismo e Istituto Luce",["A Parigi nasce il Surrealismo. In Italia viene istituito l’Istituto Luce."]],[1925,"URSS","Il montaggio di Ejzenštejn",["Il montaggio è conflitto e deve modellare lo spettatore."]],[1926,"Stati Uniti","Suoni sincronizzati",["La Warner sperimenta il sonoro con un film senza dialoghi."]],[1927,"Stati Uniti ed Europa","Arriva il sonoro",["Il 6 ottobre prima proiezione pubblica di Il cantante di jazz, con canzoni e poche parole."]],[1928,"Stati Uniti","Il primo film parlato",["Lights of New York è il primo film interamente parlato della Warner. Hollywood conta circa 80 milioni di spettatori."]],[1929,"Francia, Italia e URSS","Un cane andaluso",["Buñuel e Dalí aprono le porte all’irrazionale. In Italia arriva il film parlato."]],[1931,"Germania e Stati Uniti","Fuori campo e terrore",["Lang usa il fuoricampo in modo espressivo; Dracula usa il sonoro per inquietare."]],[1932,"Italia e Stati Uniti","La Mostra di Venezia",["Nasce la Mostra del Cinema di Venezia. Camerini filma Milano in esterni. La riconversione al sonoro è completa."]],[1936,"Italia","Cinema di regime",["La critica loda Lo squadrone bianco."]],[1937,"Italia","Cinecittà",["Viene inaugurata Cinecittà: 40 ettari e 22 teatri di posa."]],[1938,"Stati Uniti","Screwball comedy",["Con Susanna! Hawks fissa un modello di commedia brillante."]],[1939,"Francia, Giappone e Stati Uniti","Prima della guerra",["Renoir usa il montaggio con grande finezza; in Via col vento il colore e la luce sono molto espressivi.","In Francia Renoir usa la profondità di campo, come il giapponese Mizoguchi."]],[1940,"Stati Uniti","La satira di Chaplin",["Con Il dittatore la satira colpisce la dittatura nazista."]],[1941,"Stati Uniti","Quarto potere",["Welles racconta Kane a ritroso, con profondità di campo e piano sequenza."]],[1943,"Italia","Inizia il Neorealismo",["Ossessione di Visconti segna l’inizio del nuovo cinema."]],[1945,"Italia e Svezia","Il film della paura",["Rossellini racconta la città occupata con fretta, movimenti convulsi ed ellissi.","In Svezia Ingmar Bergman dirige il suo primo film, Kris."]],[1946,"Italia","Paisà e Sciuscià",["Rossellini racconta l’avanzata degli alleati, De Sica l’infanzia."]],[1947,"Italia e Stati Uniti","Germania anno zero e Actors Studio",["Si chiude la trilogia di Rossellini. A New York nasce l’Actors Studio."]],[1948,"Italia e Stati Uniti","La strada e l’antitrust",["Escono La terra trema e Ladri di biciclette. Le majors americane sono costrette a cedere le sale."]],[1949,"Italia","Riso amaro",["De Santis sceglie una narrazione partecipe; esordisce Silvana Mangano."]],[1950,"Stati Uniti e Italia","Il tramonto della diva",["Wilder racconta Hollywood; Antonioni gira il suo primo lungometraggio a soggetto."]],[1951,"Italia","Bellissima",["Visconti torna sul mondo del cinema e dei suoi sogni."]],[1952,"Italia e Stati Uniti","Umberto D. e il western",["De Sica racconta la vecchiaia. Nasce il termine «maggiorata»."]],[1953,"Italia e Svezia","Sguardi nuovi",["Antonioni e Bergman."]],[1954,"Italia","La televisione",["Prima trasmissione della Rai. Sophia Loren è in L’oro di Napoli."]],[1955,"Stati Uniti e Italia","Giovani e divi",["James Dean, l’Actors Studio e Marilyn; in Italia la coppia Loren–Mastroianni."]],[1956,"Italia","La coppia Loren–Mastroianni",["Un altro successo per la coppia."]],[1957,"Svezia e Italia","I capolavori di Bergman",["Bergman dirige Il settimo sigillo e Il posto delle fragole."]],[1958,"Italia e Stati Uniti","Boom economico",["Inizia il boom. I soliti ignoti è un racconto corale."]],[1959,"Francia e Italia","La Nouvelle Vague",["Con I quattrocento colpi si fissa l’inizio della nuova ondata. Monicelli toglie la retorica alla Grande guerra."]],[1960,"Italia e Francia","Verso la modernità",["Fellini, Antonioni e Godard."]],[1961,"Italia e Francia","Pasolini e Antonioni",["Corpi inediti e incomunicabilità.","In Francia Rivette firma Paris nous appartient."]],[1962,"Italia e Francia","Il sorpasso",["La commedia all’italiana frammenta il racconto e rinuncia al lieto fine."]],[1963,"Italia, Francia, Stati Uniti","I mostri",["Il film più cinico di Risi; la coppia Loren–Mastroianni torna in Ieri, oggi, domani."]],[1964,"Italia, Francia, Stati Uniti","Il colore di Antonioni",["Deserto rosso chiude la tetralogia."]],[1965,"Francia","Godard radicale",["Si chiudono gli anni della sua Nouvelle Vague."]],[1966,"Europa e Stati Uniti","Il vedere",["Blow-up è un film sul tema del vedere."]],[1967,"Stati Uniti","New Hollywood",["Decade il codice Hays. Il laureato e Gangster Story sono film fondatori."]],[1968,"Stati Uniti e Italia","Nuove forme",["Kubrick usa il montaggio connotativo; lo split screen si diffonde."]],[1969,"Stati Uniti e Francia","La ribellione",["Easy Rider e i suoi antieroi."]],[1970,"Stati Uniti","Split screen",["Tra gli esempi degli anni Settanta, Airport e Woodstock."]],[1971,"Stati Uniti","Il padrino",["Una delle sequenze finali è un celebre esempio di montaggio."]],[1972,"Italia e Svezia","Primi piani",["Il primo piano di Bergman in Sussurri e grida."]],[1975,"Stati Uniti e Italia","Alienazione",["Lumet e Scorsese raccontano il reale; esce Salò dopo la morte di Pasolini."]],[1977,"Stati Uniti e Italia","Dolby Stereo",["Con Guerre stellari nasce il Dolby Stereo. In Italia esce Una giornata particolare."]],[1980,"Stati Uniti e Italia","Il movimento di macchina",["In Shining la macchina avanza seguendo il personaggio."]],[1982,"Italia e Stati Uniti","Sperimentazioni",["Coppola sperimenta l’elettronica."]],[1987,"Stati Uniti","Il suono di Kubrick",["Full Metal Jacket è analizzato per l’uso del suono."]],[1991,"Cina, Regno Unito e Stati Uniti","Figura, ambiente, rumore",["Tre esempi di stile: Yimou, Demme, Loach.","In Cina Zhang Yimou gira Lanterne rosse, esempio del rapporto tra figura e ambiente; nel Regno Unito Ken Loach firma Riff Raff."]],[1995,"Italia","Ancora Antonioni",["Al di là delle nuvole."]],[1998,"Stati Uniti","Suspense e sorpresa",["Spielberg pone lo spettatore nello sguardo del personaggio."]],[1999,"Stati Uniti e Giappone","Eyes Wide Shut",["Kubrick gioca sulla differenza tra guardare e vedere.","Il giapponese Takeshi Kitano, con L’estate di Kikujiro, fa del fuori campo un tratto del suo stile."]],[2000,"Stati Uniti","Il paesaggio interiore",["Cast Away è un esempio di paesaggio di uno stato d’animo."]],[2004,"Stati Uniti","Il digitale",["Green screen e compositing al servizio del senso."]],[2005,"Stati Uniti","Ricostruire il passato",["Nel finale di Munich il World Trade Center è inserito digitalmente."]],[2006,"Italia","Le regole restano",["Le regole hollywoodiane valgono anche per film italiani recenti."]],[2010,"Stati Uniti","Mondi onirici",["Il digitale al servizio del fantastico."]],[2013,"Italia","La grande bellezza",["Si apre con una citazione da Céline."]],[2019,"Stati Uniti","C’era una volta a… Hollywood",["Los Angeles, 1969."]]];
+const F={"1895":[[],[],[["L’uscita dalle officine Lumière","Lumière"],["L’innaffiatore innaffiato","Lumière"],["L’arrivo di un treno alla stazione","Lumière"]]],"1897":[[],[],[["Le Grand Canal à Venise","Lumière"]]],"1899":[[],[],[["The Kiss in the Tunnel","G. A. Smith"]]],"1900":[[],[],[["Grandma’s Reading Glass","G. A. Smith"]]],"1902":[[],[],[["Viaggio nella Luna","Georges Méliès"]]],"1903":[[],[["La grande rapina al treno","Edwin S. Porter"],["The Life of an American Fireman","Edwin S. Porter"]],[]],"1905":[[["La presa di Roma",""]],[],[]],"1911":[[["L’Inferno","Padovan, De Liguoro, Bartolini"]],[],[]],"1913":[[],[["Suspense","Lois Weber"]],[]],"1914":[[["Cabiria","Giovanni Pastrone"]],[],[]],"1915":[[],[["Nascita di una nazione","D. W. Griffith"]],[]],"1916":[[],[["Intolerance","D. W. Griffith"]],[]],"1917":[[["Rapsodia satanica","Nino Oxilla"]],[],[]],"1920":[[],[],[["Il gabinetto del dottor Caligari","Robert Wiene"]]],"1921":[[],[["Il monello","Charlie Chaplin"]],[["Nosferatu","F. W. Murnau"]]],"1923":[[],[["Greed","Erich von Stroheim"]],[]],"1924":[[],[],[["L’ultima risata","F. W. Murnau"]]],"1925":[[],[],[["Sciopero","Sergej Ejzenštejn"],["La corazzata Potëmkin","Sergej Ejzenštejn"],["Varieté","Dupont"]]],"1926":[[],[["Don Giovanni e Lucrezia Borgia","Alan Crosland"]],[]],"1927":[[],[["Il cantante di jazz",""]],[["La madre","Vsevolod Pudovkin"],["Ottobre","Sergej Ejzenštejn"],["Napoléon","Abel Gance"]]],"1928":[[],[["Lights of New York",""],["La folla","Vidor"]],[]],"1929":[[["Rotaie","Mario Camerini"]],[],[["Un chien andalou","Buñuel, Dalí"],["Il vecchio e il nuovo","Sergej Ejzenštejn"],["La fine di San Pietroburgo","Vsevolod Pudovkin"],["L’Argent","Marcel L’Herbier"]]],"1931":[[],[["Dracula","Tod Browning"]],[["M – Il mostro di Düsseldorf","Fritz Lang"]]],"1932":[[["Gli uomini, che mascalzoni…","Mario Camerini"]],[["Scarface","Howard Hawks"]],[]],"1936":[[["Lo squadrone bianco","Genina"]],[],[]],"1937":[[["Il signor Max","Mario Camerini"]],[],[]],"1938":[[],[["Susanna!","Howard Hawks"]],[]],"1939":[[],[["Via col vento",""]],[["La regola del gioco","Jean Renoir"]]],"1940":[[],[["Il dittatore","Charlie Chaplin"]],[]],"1941":[[],[["Quarto potere","Orson Welles"]],[]],"1943":[[["Ossessione","Luchino Visconti"],["Gente del Po","Michelangelo Antonioni"]],[],[]],"1945":[[["Roma città aperta","Roberto Rossellini"]],[],[["Kris","Ingmar Bergman"]]],"1946":[[["Paisà","Roberto Rossellini"],["Sciuscià","Vittorio De Sica"]],[],[]],"1947":[[["Germania anno zero","Roberto Rossellini"]],[],[]],"1948":[[["La terra trema","Luchino Visconti"],["Ladri di biciclette","Vittorio De Sica"]],[],[]],"1949":[[["Riso amaro","Giuseppe De Santis"]],[],[]],"1950":[[["Cronaca di un amore","Michelangelo Antonioni"]],[["Viale del tramonto","Billy Wilder"]],[]],"1951":[[["Bellissima","Luchino Visconti"]],[],[]],"1952":[[["Umberto D.","Vittorio De Sica"],["Il processo di Frine","Alessandro Blasetti"]],[["Mezzogiorno di fuoco","Fred Zinnemann"]],[]],"1953":[[["I vinti","Michelangelo Antonioni"],["La signora senza camelie","Michelangelo Antonioni"]],[],[["Monica e il desiderio","Ingmar Bergman"]]],"1954":[[["L’oro di Napoli","Vittorio De Sica"]],[],[]],"1955":[[["Le amiche","Michelangelo Antonioni"],["Peccato che sia una canaglia",""]],[["La valle dell’Eden","Elia Kazan"],["Gioventù bruciata","Nicholas Ray"],["Il gigante",""],["Quando la moglie è in vacanza","Billy Wilder"],["La rosa tatuata","Daniel Mann"]],[]],"1956":[[["La fortuna di essere donna",""]],[],[]],"1957":[[["Il grido","Michelangelo Antonioni"]],[],[["Il settimo sigillo","Ingmar Bergman"],["Il posto delle fragole","Ingmar Bergman"]]],"1958":[[["I soliti ignoti","Mario Monicelli"]],[["L’infernale Quinlan","Orson Welles"]],[]],"1959":[[["La grande guerra","Mario Monicelli"]],[["Psycho","Alfred Hitchcock"],["Il letto racconta","Gordon"]],[["I quattrocento colpi","François Truffaut"],["Pickpocket","Robert Bresson"]]],"1960":[[["La dolce vita","Federico Fellini"],["L’avventura","Michelangelo Antonioni"]],[["Il diavolo in calzoncini rosa",""]],[["Fino all’ultimo respiro","Jean-Luc Godard"],["Tirate sul pianista","François Truffaut"],["Le petit soldat","Jean-Luc Godard"]]],"1961":[[["Accattone","Pier Paolo Pasolini"],["La notte","Michelangelo Antonioni"]],[],[["La donna è donna","Jean-Luc Godard"],["Paris nous appartient","Jacques Rivette"]]],"1962":[[["L’eclisse","Michelangelo Antonioni"],["Il sorpasso","Dino Risi"]],[],[["Jules e Jim","François Truffaut"],["Questa è la mia vita","Jean-Luc Godard"]]],"1963":[[["I mostri","Dino Risi"],["Ieri, oggi, domani",""]],[["Gli uccelli","Alfred Hitchcock"]],[["Il disprezzo","Jean-Luc Godard"],["Les carabiniers","Jean-Luc Godard"]]],"1964":[[["Deserto rosso","Michelangelo Antonioni"],["Il Vangelo secondo Matteo","Pier Paolo Pasolini"]],[["Marnie","Alfred Hitchcock"]],[["La calda amante","François Truffaut"],["Bande à part","Jean-Luc Godard"],["Una donna sposata","Jean-Luc Godard"]]],"1965":[[],[],[["Agente Lemmy Caution, missione Alphaville","Jean-Luc Godard"],["Il bandito delle undici","Jean-Luc Godard"]]],"1966":[[],[["Grand Prix","Frankenheimer"]],[["Blow-up","Michelangelo Antonioni"],["Fahrenheit 451","François Truffaut"],["Il maschio e la femmina","Jean-Luc Godard"]]],"1967":[[],[["Il laureato","Mike Nichols"],["Gangster Story","Arthur Penn"]],[["La sposa in nero","François Truffaut"],["La cinese","Jean-Luc Godard"],["Playtime","Jacques Tati"]]],"1968":[[["Teorema","Pier Paolo Pasolini"]],[["2001: Odissea nello spazio","Stanley Kubrick"],["Lo strangolatore di Boston","Fleischer"],["Il caso di Thomas Crown","Jewison"]],[["Baci rubati","François Truffaut"]]],"1969":[[],[["Easy Rider","Dennis Hopper"]],[["La mia droga si chiama Julie","François Truffaut"],["Il ragazzo selvaggio","François Truffaut"]]],"1970":[[],[["Zabriskie Point","Michelangelo Antonioni"],["Airport","Seaton"],["Woodstock – Tre giorni di pace","Wadleigh"]],[]],"1971":[[],[["Il padrino","Francis Ford Coppola"]],[]],"1972":[[["Ultimo tango a Parigi","Bernardo Bertolucci"]],[],[["Sussurri e grida","Ingmar Bergman"]]],"1975":[[["Professione: reporter","Michelangelo Antonioni"],["Salò o le 120 giornate di Sodoma","Pier Paolo Pasolini"]],[["Quel pomeriggio di un giorno da cani","Sidney Lumet"],["Taxi Driver","Martin Scorsese"]],[]],"1977":[[["Una giornata particolare","Ettore Scola"]],[["Guerre stellari",""]],[]],"1980":[[["Il mistero di Oberwald","Michelangelo Antonioni"]],[["Shining","Stanley Kubrick"],["Toro scatenato",""]],[]],"1982":[[["Identificazione di una donna","Michelangelo Antonioni"]],[["Un sogno lungo un giorno","Francis Ford Coppola"]],[]],"1987":[[],[["Full Metal Jacket","Stanley Kubrick"]],[]],"1991":[[],[["Il silenzio degli innocenti","Jonathan Demme"]],[["Lanterne rosse","Zhang Yimou"],["Riff Raff","Ken Loach"]]],"1995":[[["Al di là delle nuvole","Michelangelo Antonioni"]],[],[]],"1998":[[],[["Salvate il soldato Ryan","Steven Spielberg"]],[]],"1999":[[],[["Eyes Wide Shut","Stanley Kubrick"]],[["L’estate di Kikujiro","Takeshi Kitano"]]],"2000":[[],[["Cast Away",""]],[]],"2004":[[],[["Collateral","Michael Mann"]],[]],"2005":[[],[["Munich","Steven Spielberg"]],[]],"2006":[[["A casa nostra","Comencini"]],[],[]],"2010":[[],[["Inception","Christopher Nolan"]],[]],"2013":[[["La grande bellezza","Paolo Sorrentino"]],[],[]],"2019":[[],[["C’era una volta a… Hollywood","Quentin Tarantino"]],[]]};
+// correnti: [nome, periodo, descrizione, [anno, titolo, regista]]
+const M=[["Muto italiano","1896–1929","Film storici, dive e dramma realista.",[[1905,"La presa di Roma",""],[1911,"L’Inferno","Padovan, De Liguoro, Bartolini"],[1914,"Cabiria","Giovanni Pastrone"],[1917,"Rapsodia satanica","Nino Oxilla"]]],["Espressionismo tedesco","anni Venti","Scenografie deformate, luce e tenebra.",[[1920,"Il gabinetto del dottor Caligari","Robert Wiene"],[1921,"Nosferatu","F. W. Murnau"]]],["Premier vague francese","anni Venti","Ritmo e fotogenia.",[[1927,"Napoléon","Abel Gance"],[1929,"L’Argent","Marcel L’Herbier"]]],["Cinema sovietico","anni Venti","Il montaggio produce idee.",[[1925,"Sciopero","Sergej Ejzenštejn"],[1925,"La corazzata Potëmkin","Sergej Ejzenštejn"],[1927,"Ottobre","Sergej Ejzenštejn"],[1927,"La madre","Vsevolod Pudovkin"],[1929,"La fine di San Pietroburgo","Vsevolod Pudovkin"],[1929,"Il vecchio e il nuovo","Sergej Ejzenštejn"]]],["Surrealismo","dal 1924","Sogno e inconscio senza il controllo della ragione.",[[1929,"Un chien andalou","Buñuel, Dalí"]]],["Neorealismo","1943–1952","Luoghi veri, coralità, pedinamento.",[[1943,"Ossessione","Luchino Visconti"],[1945,"Roma città aperta","Roberto Rossellini"],[1946,"Paisà","Roberto Rossellini"],[1946,"Sciuscià","Vittorio De Sica"],[1947,"Germania anno zero","Roberto Rossellini"],[1948,"La terra trema","Luchino Visconti"],[1948,"Ladri di biciclette","Vittorio De Sica"],[1949,"Riso amaro","Giuseppe De Santis"],[1951,"Bellissima","Luchino Visconti"],[1952,"Umberto D.","Vittorio De Sica"]]],["Commedia all’italiana","dalla fine degli anni Cinquanta","Far ridere raccontando cose drammatiche.",[[1958,"I soliti ignoti","Mario Monicelli"],[1959,"La grande guerra","Mario Monicelli"],[1962,"Il sorpasso","Dino Risi"],[1963,"I mostri","Dino Risi"]]],["Nouvelle Vague","1957–1968","Il regista è l’autore.",[[1959,"I quattrocento colpi","François Truffaut"],[1960,"Fino all’ultimo respiro","Jean-Luc Godard"],[1960,"Tirate sul pianista","François Truffaut"],[1961,"La donna è donna","Jean-Luc Godard"],[1962,"Jules e Jim","François Truffaut"],[1962,"Questa è la mia vita","Jean-Luc Godard"],[1963,"Il disprezzo","Jean-Luc Godard"],[1964,"Bande à part","Jean-Luc Godard"],[1965,"Il bandito delle undici","Jean-Luc Godard"],[1967,"La cinese","Jean-Luc Godard"],[1968,"Baci rubati","François Truffaut"]]],["New Hollywood","1967–1977","Nuovo pubblico, antieroi, revisione dei generi.",[[1967,"Il laureato","Mike Nichols"],[1967,"Gangster Story","Arthur Penn"],[1969,"Easy Rider","Dennis Hopper"],[1971,"Il padrino","Francis Ford Coppola"],[1975,"Quel pomeriggio di un giorno da cani","Sidney Lumet"],[1975,"Taxi Driver","Martin Scorsese"],[1977,"Guerre stellari",""]]]];
+// indice unico dei film: k = 0 Italia, 1 Stati Uniti, 2 resto del mondo
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,' ');
+const INDEX=[],byKey={};
+function add(y,t,r,k){const key=y+'|'+norm(t);if(!byKey[key])INDEX.push(byKey[key]={key,y,t,r,k,m:[]});return byKey[key]}
+for(const [y,groups] of Object.entries(F))groups.forEach((g,k)=>g.forEach(([t,r])=>add(+y,t,r,k)));
+for(const [name,,,list] of M)for(const [y,t,r] of list)add(y,t,r,2).m.push(name);
+INDEX.sort((a,b)=>a.y-b.y);
+const eras=[[1600,'Precinema'],[1895,'Le origini'],[1908,'Il grande muto'],[1927,'Arriva il suono'],[1941,'Welles e Neorealismo'],[1950,'Divi e autori'],[1959,'Le nuove onde'],[1967,'New Hollywood'],[1980,'Cinema contemporaneo']];
+
+const $=id=>document.getElementById(id),rail=$('rail'),story=$('story'),clock=$('clock');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=-1,trip=0,loop=0;
+
+S.forEach(([y],i)=>{
+  const li=document.createElement('li');
+  if(eras.some(e=>e[0]===y)&&i)li.className='gap';
+  li.innerHTML=`<button type="button">${y}</button>`;
+  li.firstChild.onclick=()=>{travel(i)};
+  rail.append(li);
+});
+const btns=[...rail.querySelectorAll('button')];
+
+function render(i){
+  const [y,place,title,ps,list=[],demo]=S[i];
+  cancelAnimationFrame(loop);
+  story.innerHTML=`<p class="place">${y} · ${place}</p><h2 tabindex="-1">${title}</h2>${ps.map(p=>`<p>${p}</p>`).join('')}${list.length?`<ul>${list.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}`;
+  if(demo){story.append($('t-'+demo).content.cloneNode(true));demo==='fps'?runner():scale()}
+  story.insertAdjacentHTML('beforeend',films(y));
+  clock.textContent=y;
+}
+const PAESI=['Italia','Francia','Germania','URSS','Regno Unito','Svezia','Stati Uniti','Cina','Giappone'];
+const REGISTI={"Lumière":"Francia","Georges Méliès":"Francia","Abel Gance":"Francia","Marcel L’Herbier":"Francia","Buñuel, Dalí":"Francia","Jean Renoir":"Francia","François Truffaut":"Francia","Robert Bresson":"Francia","Jean-Luc Godard":"Francia","Jacques Tati":"Francia","Jacques Rivette":"Francia","Robert Wiene":"Germania","F. W. Murnau":"Germania","Dupont":"Germania","Fritz Lang":"Germania","Sergej Ejzenštejn":"URSS","Vsevolod Pudovkin":"URSS","G. A. Smith":"Regno Unito","Ken Loach":"Regno Unito","Ingmar Bergman":"Svezia","Zhang Yimou":"Cina","Takeshi Kitano":"Giappone"};
+const paese=f=>f.k===0?'Italia':f.k===1?'Stati Uniti':f.t==='Blow-up'?'Regno Unito':REGISTI[f.r];
+function films(y){
+  if(y<1895)return '<section class="films"><h3>I film dell’annata</h3><p class="none">Il cinema non esiste ancora: i primi film arriveranno nel 1895.</p></section>';
+  const box=f=>`<div class="box"><strong>${f.t}</strong><span>${[f.r,...f.m].filter(Boolean).join(' · ')}</span></div>`;
+  const year=INDEX.filter(f=>f.y===y),gruppi=PAESI.map(n=>[n,year.filter(f=>paese(f)===n)]).filter(g=>g[1].length);
+  return `<section class="films"><h3>I film citati negli appunti · ${y}</h3>${gruppi.length?`<div class="cols">${gruppi.map(([n,l])=>`<div><h4>${n}</h4>${l.map(box).join('')}</div>`).join('')}</div>`:'<p class="none">Nessun titolo negli appunti.</p>'}</section>`;
+}
+
+function travel(i,instant){
+  i=Math.max(0,Math.min(S.length-1,i));
+  if(i===cur)return;
+  const from=+clock.textContent,to=S[i][0],first=cur<0,id=++trip;
+  cur=i;
+  btns.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+  const li=btns[i].parentNode;
+  rail.scrollTo({left:li.offsetLeft-rail.offsetLeft-rail.clientWidth/2+li.offsetWidth/2,behavior:instant||calm?'auto':'smooth'});
+  $('era').textContent=eras.filter(e=>e[0]<=to).pop()[1];
+  document.body.classList.toggle('color',to>=1950);
+  $('prev').disabled=!i;$('next').disabled=i===S.length-1;
+  history.replaceState(null,'','#'+to);
+  if(instant||first||calm)return render(i);
+  story.classList.add('away');warp(to>from?1:-1);
+  const t0=performance.now();
+  (function count(t){
+    if(id!==trip)return;
+    const k=Math.min(1,Math.max(0,(t-t0)/800)),e=1-(1-k)**3;
+    clock.textContent=Math.round(from+(to-from)*e);
+    if(k<1)return requestAnimationFrame(count);
+    render(i);story.classList.remove('away');
+  })(t0);
+}
+
+// il tunnel temporale
+const wc=$('warp'),w=wc.getContext('2d');let wid=0;
+function warp(dir){
+  cancelAnimationFrame(wid);
+  wc.width=innerWidth;wc.height=innerHeight;
+  const cx=wc.width/2,cy=wc.height/2,R=Math.hypot(cx,cy),t0=performance.now();
+  const stars=Array.from({length:110},()=>[Math.random()*7,Math.random()]);
+  (function f(t){
+    const k=Math.max(0,(t-t0)/900);
+    w.clearRect(0,0,wc.width,wc.height);
+    if(k>=1)return;
+    w.strokeStyle=getComputedStyle(document.body).getPropertyValue('--accent');
+    w.globalAlpha=Math.sin(k*Math.PI)*.6;w.lineWidth=1.5;w.beginPath();
+    for(const [a,s] of stars){const r=((s+dir*k*1.6)%1+1)%1,d=r*r*R;w.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d);w.lineTo(cx+Math.cos(a)*(d+r*90),cy+Math.sin(a)*(d+r*90))}
+    for(let j=0;j<6;j++){const r=((j/6+dir*k)%1+1)%1,s=r*r;w.rect(cx-cx*1.3*s,cy-cy*1.3*s,cx*2.6*s,cy*2.6*s)}
+    w.stroke();wid=requestAnimationFrame(f);
+  })(t0);
+}
+
+function runner(){
+  const d=story.querySelector('.demo'),c=d.querySelector('canvas'),x=c.getContext('2d'),r=d.querySelector('input'),out=d.querySelector('output'),p=d.querySelector('p');
+  let n=0,last=0;
+  const limb=(ax,ay,a,l,b,m)=>{const bx=ax+Math.sin(a)*l,by=ay+Math.cos(a)*l;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.lineTo(bx+Math.sin(b)*m,by+Math.cos(b)*m);x.stroke()};
+  function draw(){
+    const q=n%12/12*Math.PI*2,y=150-Math.abs(Math.sin(q))*14;
+    x.clearRect(0,0,800,300);x.strokeStyle=x.fillStyle='#191714';x.lineWidth=12;x.lineCap=x.lineJoin='round';
+    for(const o of [0,Math.PI]){const s=Math.sin(q+o);limb(400,y+40,s*.8,48,s*.8-.35-Math.max(0,Math.cos(q+o))*1.3,48);limb(413,y-32,-s*.9,34,-s*.9+1.3,30)}
+    x.beginPath();x.moveTo(400,y+40);x.lineTo(416,y-38);x.stroke();x.beginPath();x.arc(423,y-66,19,0,7);x.fill();
+    x.lineWidth=3;x.beginPath();x.moveTo(0,262);x.lineTo(800,262);x.stroke();
+  }
+  function say(){const v=+r.value;out.textContent=v;p.textContent=v<7?'Vedi figure ferme, una dopo l’altra.':v<14?'Il movimento compare, ancora a scatti.':v<20?'Intorno ai 16 fotogrammi al secondo dei primi film: la figura corre.':'Verso i 24, lo standard del sonoro: tutto è fluido.'}
+  r.oninput=say;say();draw();
+  if(!calm)loop=requestAnimationFrame(function tick(t){if(t-last>=1000/r.value){last=t;n++;draw()}loop=requestAnimationFrame(tick)});
+}
+
+function scale(){
+  const d=story.querySelector('.demo'),svg=d.querySelector('svg'),r=d.querySelector('input'),p=d.querySelector('p');
+  const shots=[['Campo lunghissimo','lo spazio domina',800,0,900],['Campo lungo','l’ambiente è protagonista',800,330,520],['Campo medio','come a teatro',800,430,400],['Figura intera','il personaggio è il centro',800,535,255],['Piano americano','dalle ginocchia in su',800,548,168],['Mezza figura','dalla vita in su',800,549,122],['Primo piano','dalle spalle in su',800,554,58],['Primissimo piano','solo il volto',800,559,39]];
+  (r.oninput=()=>{const [n,t,cx,top,h]=shots[r.value],wd=h*16/9;svg.setAttribute('viewBox',`${cx-wd/2} ${top} ${wd} ${h}`);p.textContent=`${n}: ${t}.`;r.setAttribute('aria-valuetext',n)})();
+}
+
+// menu in alto
+const tabs=[...document.querySelectorAll('.menu button')];
+function view(v){
+  document.body.dataset.view=v;
+  tabs.forEach(t=>t.dataset.view===v?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
+  scrollTo(0,0);
+  store.set('vista',v);
+  if(v==='tempo'){const li=btns[cur].parentNode;rail.scrollTo({left:li.offsetLeft-rail.offsetLeft-rail.clientWidth/2+li.offsetWidth/2,behavior:'auto'})}
+}
+tabs.forEach(t=>t.onclick=()=>view(t.dataset.view));
+
+// sommario della storia
+for(const a of document.querySelectorAll('.art')){
+  const k=a.querySelector('.place').textContent,li=document.createElement('li');
+  li.innerHTML=`<button type="button"><b>${k.includes('Extra')||k.includes('extra')?'Extra':k.split('·')[1].trim()}</b><span><strong>${a.dataset.title}</strong><span>${a.querySelector('.intro').textContent}</span></span><i aria-hidden="true">→</i></button>`;
+  li.firstChild.onclick=()=>a.scrollIntoView({behavior:calm?'auto':'smooth'});
+  $('sommario').append(li);
+}
+
+// quiz: [domanda, giusta, sbagliata, sbagliata, sbagliata]
+const QUIZ=[["Qual è una caratteristica dei film di De Sica?","La ricerca di mostrare il mondo così come appare","La deformazione espressionista delle scenografie","Il montaggio intellettuale","Le grandi scenografie in studio"],["Come finisce «L’avventura»? La ragazza sparita viene ritrovata?","No, non si sa dove sia finita","Sì, viene ritrovata su un’isola","Sì, torna a Roma da sola","No, perché si scopre che è stata uccisa"],["Come finisce «Susanna!»?","Susanna distrugge per sbaglio lo scheletro del brontosauro","David parte da solo per una spedizione","Il leopardo scappa per sempre","David sposa Alice nel museo"],["Che cos’è il piano-sequenza?","Una sequenza costituita da una sola inquadratura","Una serie di primi piani montati rapidamente","Due azioni mostrate in alternanza","Un’inquadratura fissa di un oggetto"],["Quale attrice ha fatto il suo esordio con «Riso amaro»?","Silvana Mangano","Sophia Loren","Gina Lollobrigida","Anna Magnani"],["Quale tra questi film è degli anni Quaranta?","Roma città aperta","La dolce vita","Cabiria","Il sorpasso"],["Quale film della New Hollywood usa lo split screen?","Carrie – Lo sguardo di Satana","Il laureato","Easy Rider","Il padrino"],["Perché Antonioni usa la profondità di campo?","Per diminuire l’importanza dei personaggi","Per dare più risalto ai primi piani","Per imitare il teatro","Per nascondere le scenografie"],["Quali sono le dive italiane degli anni Dieci?","Lyda Borelli, Pina Menichelli, Francesca Bertini","Sophia Loren, Gina Lollobrigida, Silvana Mangano","Anna Magnani, Alida Valli, Clara Calamai","Greta Garbo, Lillian Gish, Mary Pickford"],["Come categorizza Truffaut l’autore del libro?","Nouvelle Vague, il più duttile e disponibile","Neorealismo, il più rigoroso","Surrealismo, il più provocatorio","New Hollywood, il più commerciale"],["Come si conclude «La dolce vita»?","Marcello non capisce Paola sulla spiaggia e torna dagli amici","Marcello e Paola lasciano Roma insieme","Marcello torna da Emma e la sposa","Marcello pubblica il suo romanzo"],["Dove nasce il Surrealismo?","In Francia","In Germania","In Italia","In Unione Sovietica"],["Chi è il regista di «Il settimo sigillo» e «Il posto delle fragole»?","Ingmar Bergman","Carl Theodor Dreyer","Robert Bresson","Akira Kurosawa"],["Che lavoro fa Marilyn in «Quando la moglie è in vacanza»?","La modella","La segretaria","La cantante di night","La maestra"],["Come inizia «La grande bellezza»?","Con una citazione da «Viaggio al termine della notte» di Céline","Con una poesia di Pasolini","Con una scena di «La dolce vita»","Con un monologo di Jep allo specchio"],["Come inizia «Il sorpasso»?","Il protagonista sfreccia nella città chiusa d’agosto e deve fare una telefonata","Con un matrimonio in campagna","Con un esame universitario","Con un incidente stradale sull’Aurelia"],["Come inizia «Susanna!»?","L’esterno del museo, la targa e poi David Huxley con la promessa sposa Alice","Una partita a golf","Un processo in tribunale","Susanna che guida con il leopardo"],["Che cosa accade all’inizio de «L’avventura»?","Anna dà segni di indifferenza e scompare","Sandro incontra Claudia a Milano","Anna si sposa con Sandro","Claudia parte per la Francia"],["In che anno nasce l’Actors Studio?","1947","1927","1955","1968"],["In quanti episodi è diviso «Paisà»?","6","3","4","10"],["Che cos’è il metalinguaggio?","Un linguaggio che parla di un linguaggio","Il linguaggio dei gesti degli attori","La traduzione di un film in un’altra lingua","Il dialetto usato nei film"],["Qual è il regista più importante dell’Espressionismo tedesco tra questi?","F. W. Murnau","Jean Epstein","Sergej Ejzenštejn","Luis Buñuel"],["Che tipo di suono è la voce dell’istanza narrante?","Suono over","Suono in campo","Suono off","Suono d’ambiente"],["In quale periodo della storia del cinema si inserisce «Il laureato»?","New Hollywood","Hollywood classica","Nouvelle Vague","Cinema muto"],["Quale diva c’è in «Assunta Spina»?","Francesca Bertini","Lyda Borelli","Pina Menichelli","Eleonora Duse"],["In quale di questi film NON c’è Marlon Brando?","Il gigante","Fronte del porto","Un tram che si chiama Desiderio","Il padrino"],["Quale storico western abbiamo analizzato?","Mezzogiorno di fuoco di Zinnemann","Ombre rosse di Ford","Il fiume rosso di Hawks","Per un pugno di dollari di Leone"],["Quale tra questi film è degli anni Settanta?","Taxi Driver","La dolce vita","Quarto potere","Inception"],["Secondo Rondolino e Tomasi, nella recitazione, che cosa si contrappone all’immedesimazione?","Lo straniamento","La pantomima","L’improvvisazione","Il doppiaggio"],["In «Il sorpasso» Gassman fa una battuta ironica su un grande regista italiano. Chi è?","Antonioni","Fellini","Visconti","Rossellini"],["Secondo Rondolino e Tomasi, perché registi come Mizoguchi e Antonioni usano il campo lungo?","Tutte e tre le precedenti","Per dare meno importanza ai personaggi","Per tenere gli spettatori a maggiore distanza","Per rendere espressivo l’ambiente"],["Secondo Béla Balázs, che cosa rappresenta il primo piano?","La geografia di un paesaggio","Un errore di inquadratura","Un effetto teatrale","Una pausa del racconto"],["Come termina «Il sorpasso» di Dino Risi?","Con la morte del personaggio più giovane","Con la morte di Bruno","Con un matrimonio","Con il ritorno a Roma dei due amici"],["Quale di questi film è stato girato negli anni Sessanta?","L’avventura","Ossessione","Cabiria","Umberto D."],["Come inizia «C’era una volta a… Hollywood»?","Con Rick Dalton sul set di un western","Con Sharon Tate in aereo","Con la famiglia Manson al ranch","Con Rick Dalton in Italia"],["Secondo Jullier, qual è la figura stilistica peculiare del cinema contemporaneo?","Il carrello","La dissolvenza","Il fermo immagine","Il campo-controcampo"],["In «La grande bellezza», che ruolo interpreta Toni Servillo?","Uno scrittore","Un regista","Un cardinale","Un pittore"],["Nel capitolo sul suono Rondolino e Tomasi analizzano due sequenze di un capolavoro di Kubrick. Quale?","Full Metal Jacket","Shining","2001: Odissea nello spazio","Arancia meccanica"],["Che cosa prevede il metodo Stanislavskij?","L’immedesimazione","Lo straniamento","La recitazione muta","L’assenza di prove"],["«Accattone» è uno dei film più importanti di…","Pasolini","Fellini","De Sica","Bertolucci"],["Qual è la caratteristica principale di Griffith?","L’intento moralizzatore e di comunità","Il rifiuto del montaggio","La satira surrealista","L’uso di attori non professionisti"],["Chi è la musa di Griffith?","Lillian Gish","Greta Garbo","Mary Astor","Gloria Swanson"],["Quale di questi film è stato girato nel 1920?","Nosferatu","Metropolis","La corazzata Potëmkin","Il cantante di jazz"],["Qual è la corrente di «I quattrocento colpi»?","Nouvelle Vague","Neorealismo","Espressionismo","Free Cinema"],["Qual è la scena più famosa di «Quando la moglie è in vacanza»?","La grata e il vestito bianco che si alza","La doccia del motel","La scalinata di Odessa","Il bagno nella fontana di Trevi"],["Quale tecnica della parola è associata a «La dolce vita»?","La parola-enunciazione","La parola-teatro","La parola muta","La voce over continua"],["Che cosa piaceva a Jep, il protagonista di «La grande bellezza»?","L’odore delle case dei vecchi","Il profumo del mare","Le automobili d’epoca","I fuochi d’artificio"],["Qual è un film di Robert Bresson?","Pickpocket","Jules e Jim","Viridiana","Persona"],["Quale film di Chaplin viene citato nel libro di Bertetto?","Il monello","La febbre dell’oro","Tempi moderni","Luci della città"],["In quale film si usa lo split screen?","Carrie – Lo sguardo di Satana","La grande bellezza","Gravity","Il sorpasso"],["Chi sono gli sceneggiatori per Rondolino e Tomasi?","Tutti quelli che, con funzioni diverse, contribuiscono alla stesura","Solo l’autore del soggetto","Solo il regista","Solo chi scrive i dialoghi"],["Qual è la posizione di Pirandello sul sonoro?","Contrario","Entusiasta","Indifferente","Favorevole solo per la musica"],["Che cosa si nota nella sequenza analizzata di «Marnie»?","Le scenografie aiutano a capire lo stato d’animo dei personaggi","La musica è del tutto assente","C’è un unico piano-sequenza","Gli attori guardano in macchina"],["Che cosa prevede il découpage classico?","Il montaggio invisibile","Il jump cut","Il montaggio delle attrazioni","Lo sguardo in macchina"],["Che cosa caratterizza il film di Rossellini?","Il dramma prevale sulla fiaba","La fiaba prevale sul dramma","La comicità slapstick","Il musical"],["In che anno nasce il cinema sonoro?","1927","1895","1915","1939"],["Che lavoro fa la mamma di Cal in «La valle dell’Eden»?","Gestisce un bordello","Fa la maestra","È un’infermiera","Gestisce una fattoria"],["Qual è uno degli obiettivi della corrente surrealista?","Liberare sogno e inconscio dal controllo della ragione","Riprodurre fedelmente la realtà sociale","Celebrare la rivoluzione con la massa protagonista","Adattare i grandi romanzi"],["«Il gabinetto del dottor Caligari» è un film di…","Robert Wiene","F. W. Murnau","Fritz Lang","Paul Leni"],["Cinque minors di Hollywood: Universal, PDC, Fox, Film Booking Office e…?","Warner","Paramount","MGM","First National"],["Quali sono le tre majors della Hollywood classica negli anni Venti?","Paramount, MGM e First National","Universal, Columbia e United Artists","Warner, Fox e Disney","RKO, Universal e Columbia"],["Per quale tecnica Rondolino e Tomasi riprendono «M – Il mostro di Düsseldorf»?","Il fuoricampo","Lo split screen","Il jump cut","Il carrello circolare"],["Come categorizza Truffaut il manuale di Bertetto?","Cinema europeo degli anni Sessanta, in rapporto al realismo poetico francese","Cinema delle attrazioni","Impressionismo degli anni Venti","New Hollywood"],["Quali film del Neorealismo analizza il libro?","Riso amaro, Paisà, La terra trema, Ladri di biciclette","Sciuscià, Umberto D., Bellissima, Stromboli","Roma città aperta, Catene, Ossessione, Senso","I vitelloni, La strada, Il bidone, Amarcord"],["Che lavoro fa il protagonista di «Quarto potere»?","Magnate della stampa ed editore di giornali","Banchiere","Senatore","Produttore cinematografico"],["Nella soggettiva, quale punto di vista viene assunto?","Quello dell’istanza narrante e del personaggio","Solo quello del regista","Solo quello dello spettatore","Quello di un osservatore esterno al racconto"],["Che cosa caratterizza l’inizio di «M – Il mostro di Düsseldorf»?","L’uso espressivo del fuoricampo","Un lungo piano-sequenza in esterni","Una scena a colori","Un monologo in macchina"],["Quale attore è un esponente del metodo Stanislavskij?","James Dean","John Wayne","Cary Grant","Buster Keaton"],["Quale di questi è un attore dell’Actors Studio?","Marlon Brando","Humphrey Bogart","Clark Gable","Fred Astaire"],["Che cosa caratterizza il montaggio classico?","La continuità che rende invisibili gli stacchi","La collisione tra le inquadrature","I falsi raccordi esibiti","L’assenza di stacchi"],["In quale di questi film c’è Marlon Brando?","Fronte del porto","Gioventù bruciata","La valle dell’Eden","Il gigante"],["Qual è il primo ruolo drammatico di Sophia Loren?","La donna del fiume","La ciociara","L’oro di Napoli","Il segno di Venere"],["Qual è il primo film italiano a soggetto, di cui restano pochi minuti?","La presa di Roma","Cabiria","L’Inferno","Assunta Spina"],["Quale film di Hitchcock è stato analizzato in classe?","Il delitto perfetto","La finestra sul cortile","La donna che visse due volte","Gli uccelli"],["Quale di questi film appartiene alla commedia all’italiana?","Il sorpasso","Ladri di biciclette","L’avventura","Ossessione"],["Quale di questi film è degli anni Venti in Francia?","La caduta della casa Usher","I quattrocento colpi","La grande illusione","Jules e Jim"],["Quali registi italiani sono nominati nel capitolo 14.2 del libro di Bertetto?","Sorrentino e Garrone","Moretti e Benigni","Fellini e Antonioni","Tornatore e Salvatores"],["Secondo Pasolini il cinema, rispetto alla letteratura, è:","Un’altra lingua","Un’altra tecnica","Un altro linguaggio","Nessuna delle tre"],["«La caduta della casa Usher» è un film diretto da:","Jean Epstein","Béla Balázs","Abel Gance","Nessuno dei tre"],["Quale film avrebbe ispirato Welles per «Quarto potere»?","Ombre rosse","L’angelo azzurro","Nodo alla gola","Nessuna delle tre"],["«Quarto potere» è importante soprattutto per l’utilizzo del:","Piano-sequenza","Suono asincronico","Montaggio parallelo","Nessuna delle tre"],["Il manuale di Rondolino e Tomasi usa una sequenza di «Psycho» per illustrare:","Nessuna delle tre","La tecnica del montaggio parallelo","Le funzioni dello spazio del racconto","L’importanza della musica extradiegetica"],["I film del cinema «puro» francese:","Nessuna delle tre","Sono interpretati dai divi più importanti dell’epoca","Sono per lo più adattamenti da romanzi e pièce teatrali","Si collocano negli anni 1930–1935"],["«Rapsodia satanica» è celebre per la performance di quale diva del muto?","Lyda Borelli","Eleonora Duse","Francesca Bertini","Pina Menichelli"],["Quale film sonoro con Greta Garbo abbiamo visto a lezione?","Grand Hotel","La carne e il diavolo","La donna misteriosa","Nessuno dei tre"],["Quale film recente racconta il clima della Hollywood degli anni Venti?","Babylon","Eyes Wide Shut","C’era una volta in America","Nessuno dei tre"],["«L’eclisse» di Antonioni finisce con:","Immagini della città avvolta dall’oscurità","Vittoria e Piero che si incontrano vicino all’EUR","La fuga di Piero, che non va all’appuntamento","La partenza di Vittoria in aereo"],["A lezione abbiamo illustrato il cinema classico con l’incipit di quale film di Hitchcock?","Il delitto perfetto","Psycho","Marnie","Rebecca"],["Tra i capolavori di Rossellini possiamo ricordare:","Paisà","Sciuscià","Roma ore 11","Nessuna delle tre"],["Che cosa hanno significato le «maggiorate» negli anni Cinquanta?","Tutte e tre","Una reazione alla fame e alle miserie della guerra","Una forma di rivincita e riscatto femminile","Un erotismo inteso come fecondità, nutrimento e maternità"],["Secondo Jacqueline Reich, Sophia Loren rappresenta l’archetipo della:","Unruly woman","Sexy woman","Rebel woman","Nessuna delle tre"],["«È mattina presto e sto soffrendo»: quale personaggio di «Sussurri e grida» lo dice?","Agnese","Maria","Karin","Anna"],["Tra i capolavori della commedia all’italiana possiamo ricordare:","I mostri","Pane, amore e fantasia","Maschi contro femmine","La vita è bella"],["Sophia Loren interpreta il suo primo personaggio tragico in:","La donna del fiume","Il segno di Venere","Desiderio sotto gli olmi","La ciociara"],["Per Rondolino e Tomasi si ha «estensione» quando:","Il tempo del racconto è superiore al tempo della storia","Il tempo della storia è superiore al tempo del racconto","I due tempi coincidono","Nessuna delle tre"],["Nell’ultima inquadratura di «Fino all’ultimo respiro» Patricia:","Guarda la cinepresa","Guarda Michel","Getta la pistola per terra","Nessuna delle tre"],["Secondo Rondolino e Tomasi, chi ha introdotto la nozione di «montaggio proibito»?","André Bazin","Vittorio De Sica","Cesare Zavattini","Nessuna delle tre"]];
+let round=[],n=0,score=0,wrong=[];
+const mix=a=>{const c=[...a];for(let i=c.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]]}return c};
+let quanti=+store.get('quanti')||0;
+const errori=new Set(JSON.parse(store.get('errori')||'[]'));
+const miei=()=>QUIZ.filter(q=>errori.has(q[0]));
+function start(list){round=list||mix(QUIZ).slice(0,quanti||QUIZ.length);n=score=0;wrong=[];ask()}
+function scelta(){
+  const d=document.createElement('div');d.className='scelta';d.append('Domande:');
+  for(const [v,t] of [[10,'10'],[20,'20'],[0,'Tutte']]){
+    const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',v===quanti);
+    b.onclick=()=>{quanti=v;store.set('quanti',v);start()};d.append(b);
+  }
+  if(miei().length){const b=document.createElement('button');b.type='button';b.textContent=`I miei errori (${miei().length})`;b.onclick=()=>start(mix(miei()));d.append(b)}
+  return d;
+}
+const last=o=>/^(nessun[ao] delle|nessuno dei|tutt[ei] e tre)/i.test(o)?1:0;
+function ask(){
+  const [q,right,...others]=round[n];
+  $('quiz').innerHTML=`<progress max="${round.length}" value="${n}" aria-label="Avanzamento"></progress><p class="place">Domanda ${n+1} di ${round.length} · Punti ${score}</p><h2>${q}</h2><div id="opts">${mix([right,...others]).sort((a,b)=>last(a)-last(b)).map(o=>`<button type="button" class="opt">${o}</button>`).join('')}</div><p class="esito"></p><button type="button" id="qnext" hidden>${n+1<round.length?'Domanda successiva →':'Vedi il risultato →'}</button>`;
+  if(!n)$('quiz').prepend(scelta());
+  const opts=[...$('quiz').querySelectorAll('.opt')],isRight=b=>b.textContent===right;
+  opts.forEach(b=>b.onclick=()=>{
+    opts.forEach(o=>{o.disabled=true;if(isRight(o))o.classList.add('ok')});
+    if(isRight(b)){score++;errori.delete(round[n][0])}else{b.classList.add('no');wrong.push(round[n]);errori.add(round[n][0])}
+    store.set('errori',JSON.stringify([...errori]));
+    $('quiz').querySelector('progress').value=n+1;
+    $('quiz').querySelector('.place').textContent=`Domanda ${n+1} di ${round.length} · Punti ${score}`;
+    $('quiz').querySelector('.esito').textContent=isRight(b)?'✓ Esatto!':`✗ Sbagliato. La risposta giusta è: ${right}`;
+    $('qnext').hidden=false;
+  });
+  $('qnext').onclick=()=>{n++;n<round.length?ask():result()};
+}
+function result(){
+  $('quiz').innerHTML=`<p class="place">Risultato</p><h2>${score} risposte giuste su ${round.length}</h2>${wrong.length?`<p>Da ripassare:</p><ul class="errori">${wrong.map(w=>`<li><b>${w[0]}</b>${w[1]}</li>`).join('')}</ul>`:'<p class="esito">Nessun errore, complimenti!</p>'}<div class="row"><button type="button" id="again">Nuovo quiz</button>${wrong.length?'<button type="button" id="redo">Ripeti solo gli errori</button>':''}</div>`;
+  $('again').onclick=()=>start();
+  if(wrong.length)$('redo').onclick=()=>start(mix(wrong));
+  $('quiz').prepend(scelta());
+}
+start();
+
+// domande aperte: [domanda, [[concetto, parole cercate, dagli appunti]]]
+const APERTE=[["Caratteristiche tecniche ed estetiche del cinema di De Sica, con esempi",[["Neorealismo e realtà quotidiana","neorealis|realta|quotidian","È uno dei grandi registi del Neorealismo, ma il più classico e il meno rivoluzionario."],["Il pedinamento e Zavattini","pedina|zavattini","Con Zavattini segue da vicino i personaggi: la macchina da presa resta incollata a loro."],["Attori non professionisti e luoghi veri","non professionist|presi dalla strada|luoghi (veri|reali)|in esterni|per strada","Volti comuni e strade reali danno verità al racconto."],["Intreccio ridotto e tempi morti","intreccio|tempi morti","L’intreccio si riduce al minimo e trovano spazio i tempi morti."],["Emozione e regole del cinema classico","emozion|commozion|lacrim|classic|speranza","Unisce Neorealismo e bella confezione: emozione, lacrima, speranza nel finale."],["Realtà che si colora di fiaba","fiaba|metafora","Il reale si colora di fiaba e diventa metafora di una condizione interiore."],["Esempi di film","sciuscia|ladri di biciclette|umberto","Sciuscià (1946), Ladri di biciclette (1948), Umberto D. (1952)."]]],["Caratteristiche tecniche ed estetiche del cinema di Rossellini, con esempi",[["Il più estremo dei neorealisti","estrem|autentic|compromess","È il più estremo e autentico, il meno disposto a compromessi con il pubblico."],["Trilogia della guerra","roma citta|paisa|germania anno","Roma città aperta (1945), Paisà (1946), Germania anno zero."],["Resa documentaristica","documentar|cronaca","Lo stile punta alla resa documentaristica, con intento divulgativo."],["Fretta, movimenti convulsi, ellissi","ellissi|convuls|fretta|errori|casualit","La paura si sente nella fretta del racconto, nei movimenti convulsi e nelle ellissi di montaggio."],["Stile antispettacolare: attese e piccole cose","antispettac|attese|stasi|sospension|piccole cose|insignificant","Attenzione a fatti minimi; attese, stasi e sospensioni al posto dello spettacolo."],["Protagoniste le città e le nazioni","citta (in|distrutt|martori)|nazion|macerie|rovin","I veri protagonisti sono le città e le nazioni martoriate, più dei singoli."]]],["Il montaggio delle attrazioni",[["Ejzenštejn","[ej]+i[sz]+en|eisenstein|ejzen","È la teoria di Sergej Ejzenštejn."],["Attrazioni scelte liberamente, effetto sullo spettatore","spettator|pubblico","Attrazioni arbitrariamente scelte ma orientate a un effetto finale sullo spettatore."],["Montaggio come conflitto","conflitt|scontro|collision","Il senso nasce dallo scontro di due inquadrature indipendenti."],["Estasi, pathos e idee","estasi|pathos|coscienza|emozion","Lo spettatore esce da sé: emozione e idee si fondono."],["Ritmo","ritm","Montaggio velocissimo e parossistico per far sentire l’azione."],["Esempi","sciopero|potemkin|potiomkin|ottobre|buoi|macello|odessa","Sciopero (massacro alternato al macello dei buoi), La corazzata Potëmkin, Ottobre."]]],["Il metodo Stanislavskij",[["Immedesimazione","immedesim","L’attore si immedesima totalmente nel personaggio."],["Vivere l’emozione, non imitarla","viver|vive|non (deve )?imitar","Non deve imitare l’emozione ma viverla."],["Scavare in sé e nell’inconscio","inconscio|dentro di se|esperienz|memoria|conflitti interni","Cerca in sé un’emozione simile e fa affiorare i propri conflitti."],["Il «magico se»","magico se|se mi trovassi|se fosse","Che cosa farei se mi trovassi davvero in questa situazione?"],["Actors Studio (1947) e Strasberg","actor|strasberg","Negli USA passa al Group Theatre e poi all’Actors Studio, nato nel 1947, diretto a lungo da Strasberg."],["Contrapposto allo straniamento di Brecht","brecht|strania","Al modello dell’identificazione si oppone lo straniamento di Brecht."]]],["Caratteristiche dei film di Antonioni",[["Solitudine e alienazione","solitudin|alienazion","Solitudine e alienazione nella società dei consumi."],["Incomunicabilità","incomunica|comunica","Incomunicabilità dopo l’eclisse dei sentimenti."],["Il vedere","guardar|vedere|sguardo","Il cinema diventa un’interrogazione sull’atto del vedere."],["Tempi lunghi e durata","durata|tempi (lunghi|morti|della vita)|lent|silenz","Riporta nel racconto i tempi della vita."],["Rifiuto della storia classica, finali aperti","classic|apert|trama|intreccio","Rifiuta la struttura classica con protagonista, antagonista e scopo."],["Inquadratura e architetture","margin|campo lungo|architettur|citta|paesagg|composizion","Personaggi ai margini del quadro, paesaggi e architetture moderne."],["Esempi","avventura|eclisse|la notte|deserto rosso|blow","L’avventura, La notte, L’eclisse, Deserto rosso."]]],["Pier Paolo Pasolini",[["Intellettuale che viene dalla letteratura","poet|scritt|letteratur|intellettual","Arriva al cinema nel 1960 passando dalla letteratura."],["Cinema come lingua della realtà","lingua|linguaggio|azion","Il cinema riproduce il primo linguaggio umano, quello delle azioni."],["Cinema di poesia e di prosa","poesia|prosa","Nel cinema di poesia al centro c’è lo stile e la macchina da presa si sente."],["Corpi inediti e non professionisti","non professionist|corpi|borgat|sottoprolet","Attori non professionisti, sottoproletariato, dialetto."],["Gramsci, poi cinema d’élite","gramsci|elite|popol","Prima si rivolge al popolo, poi a un pubblico selezionato."],["Critica al consumismo e alla televisione","consum|televis|omolog|sviluppo","Critica la civiltà dei consumi che omologa."],["Esempi","accattone|mamma roma|ricotta|vangelo|teorema|salo","Accattone, Mamma Roma, La ricotta, Il Vangelo secondo Matteo, Teorema, Salò."]]],["Il Surrealismo",[["Parigi, 1924, Breton","parigi|1924|breton|franc","Nasce a Parigi nel 1924; tra i nomi Breton e Dalí."],["Automatismo psichico","automatism","È un automatismo psichico puro."],["Sogno e inconscio","sogn|inconsc","Onnipotenza del sogno e delle associazioni libere."],["Senza il controllo della ragione","ragione|razional|logic","Il pensiero senza controllo della ragione, fuori da preoccupazioni estetiche e morali."],["Liberare gli istinti, realtà superiore","istint|repress|realta superiore|desider|eros","Liberando gli istinti repressi si arriva a una realtà superiore."],["Estetica del brutto e sorpresa","brutto|bellezza|sorpr|scandal|provoc","Rifiuto della bellezza tradizionale."],["Cinema","bunuel|dali|chien|cane andaluso","Il film simbolo è Un chien andalou di Buñuel e Dalí."]]],["Esame 2026 – Obiettivi e principi estetici del cinema surrealista a partire da Un chien andalou",[["Automatismo psichico","automatism","È un automatismo psichico puro."],["Sogno e inconscio","sogn|inconsc","Onnipotenza del sogno e delle associazioni libere."],["Senza il controllo della ragione","ragione|razional|logic","Il pensiero senza controllo della ragione, fuori da preoccupazioni estetiche e morali."],["Liberare gli istinti, realtà superiore","istint|repress|realta superiore|desider|eros","Liberando gli istinti repressi si arriva a una realtà superiore."],["Buñuel e Dalí, 1929","bunuel|dali|1929","Film del 1929 nato dalla collaborazione tra Buñuel e Dalí."],["Nessuna spiegazione razionale","razional|logic|irrazional|senza senso","Accettare solo immagini che colpiscono, senza cercare il perché."],["L’occhio tagliato","occhio|lametta|rasoio","La lametta seziona l’occhio: violenza e insieme «taglio» del cinema."],["«C’era una volta» che delude l’attesa","c.era una volta|didascal|narrativ|racconto","Parte come una favola ma nega lo sviluppo narrativo."]]]];
+const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+$('aperte').innerHTML='<p>Scrivi la risposta e premi «Correggi»: il controllo cerca nel testo i concetti presi dagli appunti. Riconosce le parole, non giudica se le frasi sono giuste.</p>'+APERTE.map((d,i)=>`<article><h3>${i+1}. ${d[0]}</h3><textarea id="t${i}" aria-label="La tua risposta alla domanda ${i+1}"></textarea><div class="row"><button type="button" data-i="${i}">Correggi</button><span class="parole"></span></div><div class="voto" aria-live="polite"></div></article>`).join('');
+APERTE.forEach((d,i)=>{
+  const box=$('t'+i),art=box.parentElement,count=()=>{art.querySelector('.parole').textContent=(box.value.match(/\S+/g)||[]).length+' parole'};
+  const key='aperta'+(i<7?i:i+1);box.value=store.get(key);count();
+  box.oninput=()=>{store.set(key,box.value);count()};
+  art.querySelector('button').onclick=()=>{
+    const t=plain(box.value),out=art.querySelector('.voto'),words=(t.match(/\S+/g)||[]).length;
+    if(!words){out.innerHTML='<p>Scrivi prima la tua risposta.</p>';return}
+    const res=d[1].map(([label,rx,txt])=>({label,txt,ok:new RegExp(rx).test(t)}));
+    out.innerHTML=`<p><b>Hai toccato ${res.filter(r=>r.ok).length} concetti su ${res.length}.</b>${words<200?' La risposta è breve: per l’esame punta ad almeno una facciata.':''}</p><ul>${res.map(r=>`<li class="${r.ok?'ok':'no'}"><b>${r.ok?'✓':'✗ Manca:'} ${r.label}</b><br>${r.txt}</li>`).join('')}</ul>`;
+  };
+});
+const mode=open=>{$('aperte').hidden=!open;$('quiz').hidden=open;$('m-open').setAttribute('aria-pressed',open);$('m-multi').setAttribute('aria-pressed',!open)};
+$('m-multi').onclick=()=>mode(false);$('m-open').onclick=()=>mode(true);
+
+// glossario dagli appunti: [categoria, [[termine, definizione]]]
+const GLOS=[["Spazio e tempo del racconto",[["Spazio diegetico","Lo spazio della storia: i luoghi e gli ambienti del film."],["Pausa","Il tempo del racconto scorre mentre quello della storia è fermo: per esempio la descrizione di un paesaggio o un campo vuoto."],["Estensione","Il tempo del racconto è superiore a quello della storia; il modo più efficace è lo slow motion."],["Scena","Tempo del racconto uguale a quello della storia: un episodio senza salti temporali."],["Sommario","Il tempo del racconto è minore di quello della storia: elimina i dettagli inutili e accelera il ritmo."],["Ellissi","Soppressione di tempo: la storia va avanti e il racconto la salta. Toglie i tempi morti o nasconde un fatto rilevante."]]],["Vedere e sapere",[["Focalizzazione zero","Il narratore è onnisciente e sa più dei personaggi."],["Focalizzazione interna","Il narratore assume il punto di vista del personaggio e dice solo ciò che lui sa."],["Focalizzazione esterna","Il narratore non fa conoscere i pensieri del personaggio e dice meno di quanto il personaggio sa."],["Soggettiva","Inquadratura che esprime il punto di vista di un personaggio; di norma si riconosce grazie a un’oggettiva che la precede o la segue."],["Soggettiva stilistica","Si fa leggere come soggettiva senza essere rapportata allo sguardo di un personaggio."],["Sintagma soggettivo alternato","Quattro inquadrature ABAB, usato da Hitchcock."]]],["Inquadratura e messa in scena",[["Inquadratura","L’unità di base del discorso filmico: rappresentazione in continuità di un certo spazio per un certo tempo."],["Profilmico","Tutto ciò che sta davanti alla macchina da presa, organizzato dal regista."],["Filmico","Il modo in cui il profilmico è rappresentato: angolazione, distanza, campo e fuori campo, movimenti di macchina."],["Scenografia realista","L’ambiente non ha altra implicazione che la sua materialità (per esempio nel Neorealismo)."],["Scenografia impressionista","L’ambiente è il paesaggio di uno stato d’animo."],["Scenografia espressionista","Ambiente esplicitamente artificiale, deformato in funzione simbolica: Il gabinetto del dottor Caligari."],["Luce intradiegetica","Le fonti di luce che fanno parte della storia: lampadine, fuochi, candele."],["Luce extradiegetica","L’illuminazione di riflettori e superfici riflettenti, che non possono essere inquadrati."],["Key light, fill light, back light","Luce principale; luce di riempimento che attenua le ombre; controluce che stacca la figura dallo sfondo."],["Recitazione naturalistica, sovraccarica, minimalista","Verosimile e invisibile; accentuata (Brando, Dean, De Niro, Nicholson); sobria nel gesto e nell’espressione."],["Attore replicante e attore creativo","Il primo riproduce una parte imparata a memoria; il secondo parte da un canovaccio e improvvisa."],["Fuori campo","Lo spazio non inquadrato che il film fa esistere con entrate e uscite, sguardi, suono off e inquadrature che tagliano il corpo."]]],["Scala dei piani",[["Campo lunghissimo","Porzione di spazio molto estesa, funzione descrittiva; la figura umana è un elemento del paesaggio. Tipico del western."],["Campo lungo","Ampio, ma personaggi e azione sono più riconoscibili. Mizoguchi e Antonioni lo usano per tenere lo spettatore a distanza."],["Campo medio","Equilibrio tra ambiente e figura, che occupa da un terzo a metà dell’altezza; simile al punto di vista teatrale."],["Campo totale","Mostra per intero un ambiente e tutti i personaggi della scena."],["Figura intera","La figura occupa almeno due terzi dell’altezza: il personaggio diventa centrale."],["Piano americano","Dalle ginocchia in su."],["Mezza figura","Dalla vita in su."],["Mezzo primo piano","Dal petto in su."],["Primo piano","Dalle spalle in su. Nel cinema primitivo si parlava di «teste tagliate»."],["Primissimo piano","Solo il volto."],["Particolare","Una parte del volto o del corpo umano."],["Dettaglio","Il piano ravvicinato di un oggetto."]]],["Movimenti di macchina",[["Panoramica","La cinepresa, sul cavalletto, ruota sul proprio asse in orizzontale o in verticale."],["Carrellata","La macchina è su un carrello o un veicolo; può essere laterale o a precedere."],["Travelling","Movimento complesso che unisce panoramica e carrello, anche con gru, dolly o steadycam."],["Macchina a mano","Tenuta in mano o in spalla: movimento a scossoni, discontinuo e irregolare."],["Carrellata ottica (zoom)","La macchina non si muove: cambia la lunghezza focale dell’obiettivo."],["Funzioni dei movimenti","Descrittiva, connettiva, cognitiva, selettiva ed estensiva, tensiva, affettiva, estetica, semantica."]]],["Montaggio",[["Montaggio","L’operazione che unisce e mette in relazione inquadrature, scene o sequenze secondo un progetto estetico, narrativo o semantico."],["Stacco","Passaggio diretto da un piano al successivo."],["Dissolvenza","In apertura, in chiusura o incrociata; nel cinema classico indica passaggi di scena e salti di tempo."],["Iris e tendina","Un foro circolare che si apre o si chiude; una nuova immagine che fa scorrere via la precedente."],["Découpage classico","Montaggio che rende lo spettatore inconsapevole e lo fa identificare con i protagonisti."],["Raccordo di sguardo","Un personaggio guarda qualcosa e l’inquadratura successiva lo mostra."],["Raccordo di movimento","Un gesto iniziato in un’inquadratura si conclude nella successiva."],["Raccordo sull’asse","Due momenti successivi di un’azione mostrati da distanze diverse sullo stesso asse."],["Raccordo sonoro","Una battuta o un rumore si sovrappone a due inquadrature."],["Regola dei 180 gradi","La macchina non supera la linea tra due personaggi che dialogano; altrimenti lo spettatore perde l’orientamento."],["Montaggio alternato","Alterna azioni simultanee; in Griffith crea pathos e tensione."],["Montaggio connotativo","Costruisce il significato; alla base c’è il pensiero di Ejzenštejn."],["Montaggio formale","Si impone per la natura grafica o ritmica; ha avuto grande intensità negli anni Venti."],["Montaggio discontinuo","Nega la continuità, per esempio violando i 180 gradi o con il jump cut."],["Jump cut","Inquadrature dello stesso personaggio troppo simili, o divise da brevi salti di tempo senza transizione."],["Montaggio proibito","La posizione di Bazin: rispettare il reale invece di ricorrere a campo-controcampo o montaggio alternato."],["Montaggio interno","Si costruisce dentro un solo piano, senza una serie di inquadrature."]]],["Suono e parola",[["Suono in campo (in)","Diegetico, con la fonte dentro l’inquadratura."],["Suono fuori campo (off)","Diegetico, con la fonte fuori dall’inquadratura: estende lo spazio e crea attesa."],["Suono over","Extradiegetico: lo sente lo spettatore, non i personaggi (musica di accompagnamento, voce narrante)."],["Suono d’ambiente","Avvolge la scena, come il cinguettio degli uccelli."],["Suono interno","Immaginato o ricordato da un personaggio."],["Suono on the air","Trasmesso da radio, altoparlante o telefono."],["Ponte sonoro","Caso frequente di suono non simultaneo: un suono anticipa o prolunga le immagini."],["Punto d’ascolto","Il punto di vista sonoro: oggettivo o soggettivo."],["Parola-teatro","La parola dei dialoghi, del tutto intelligibile."],["Parola-testo","Intelligibile come la precedente, ma è la parola del narratore."],["Parola-enunciazione","Detta da personaggi o narratore, non del tutto compresa e non legata al centro dell’azione."]]]];
+$('glist').innerHTML=GLOS.map(([c,l])=>`<div><h2>${c}</h2>${l.map(([t,d])=>`<div class="voce"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>`).join('');
+
+const nearest=y=>S.reduce((b,s,i)=>Math.abs(s[0]-y)<Math.abs(S[b][0]-y)?i:b,0);
+$('prev').onclick=()=>{travel(cur-1)};
+$('next').onclick=()=>{travel(cur+1)};
+addEventListener('keydown',e=>{
+  if(document.body.dataset.view!=='tempo'||e.target.matches('input')||e.altKey||e.metaKey||e.ctrlKey)return;
+  const d={ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(d){e.preventDefault();travel(cur+d)}
+});
+addEventListener('keydown',e=>{
+  if(document.body.dataset.view!=='quiz'||$('quiz').hidden||e.altKey||e.metaKey||e.ctrlKey)return;
+  const b=$('quiz').querySelectorAll('.opt')[+e.key-1];
+  if(b&&!b.disabled){b.click();$('qnext').focus()}
+});
+
+// capitoli studiati
+const studiati=new Set(JSON.parse(store.get('studiati')||'[]'));
+const arts=[...document.querySelectorAll('.art')];
+const fatti=document.createElement('p');fatti.id='fatti';$('sommario').before(fatti);
+function segna(){
+  arts.forEach((a,i)=>{
+    const si=studiati.has(a.id),li=$('sommario').children[i],b=a.querySelector('.studiato');
+    li.classList.toggle('fatto',si);li.querySelector('i').textContent=si?'✓':'→';
+    b.setAttribute('aria-pressed',si);b.textContent=si?'✓ Studiato':'Segna come studiato';
+  });
+  fatti.textContent=`${arts.filter(a=>studiati.has(a.id)).length} di ${arts.length} capitoli studiati`;
+}
+arts.forEach(a=>{
+  const b=document.createElement('button');b.type='button';b.className='studiato';a.append(b);
+  b.onclick=()=>{studiati.has(a.id)?studiati.delete(a.id):studiati.add(a.id);store.set('studiati',JSON.stringify([...studiati]));segna()};
+});
+segna();
+
+// illustrazioni: disegni originali in SVG
+const O='#ffb15c',I='#eee7da',G='#7d756a',R='#e0736b';
+const ln=(d,c=I,w=4,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const rc=(x,y,w,h,f,c='none',sw=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${c}" stroke-width="${sw}"/>`;
+const ci=(x,y,r,f,c='none',sw=0)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${c}" stroke-width="${sw}"/>`;
+const tx=(x,y,t,c=G,sz=14)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${sz}" font-family="sans-serif" text-anchor="middle">${t}</text>`;
+const arrow=(d,hx,hy,a,c=O)=>ln(d,c)+`<path d="M0 0L-14 -8V8Z" fill="${c}" transform="translate(${hx} ${hy}) rotate(${a})"/>`;
+// una sola figura (alta da y=300 a y=700) inquadrata a distanze diverse
+const man=(x=800)=>`<g transform="translate(${x-800} 0)">`+ln('M775 505L768 600L765 696M825 505L832 600L835 696','#b9b0a2',30)+`<path d="M742 410Q800 388 858 410L832 510H768Z" fill="${O}"/>`+ln('M748 415L728 470L732 540M852 415L876 468L866 512','#d9954c',17)+rc(790,382,20,20,'#e8c39e')+ci(800,345,45,'#e8c39e')+`<path d="M755 345Q752 296 800 298Q850 298 845 348Q830 318 800 322Q770 320 755 345Z" fill="#4a3426"/>`+ci(783,343,6,'#fff')+ci(817,343,6,'#fff')+ci(783,343,3,'#241a12')+ci(817,343,3,'#241a12')+ln('M772 330l20 -3M808 327l20 3M800 346l-5 18h9M786 373q14 8 28 0','#8a5a3c',2.5)+rc(852,502,34,22,I)+ln('M852 502l17 12 17-12',R,2)+`</g>`;
+const world=()=>rc(-4000,-4000,9600,4660,'#26303d')+`<path d="M-3000 660L-1700 -500L-700 660L-200 -200L700 660L1500 -900L2700 660L3500 -100L4600 660Z" fill="#3a4250"/>`+rc(-4000,660,9600,2600,'#4a3f30')+[-900,-250,1750,2500].map(x=>rc(x-12,560,24,140,'#2a2119')+ci(x,520,90,'#35523a')).join('')+ci(2100,-300,150,'#f2d79a');
+const shot=(y,h,cx=800)=>[`${cx-h*8/9} ${y} ${h*16/9} ${h}`,world()+man()];
+const room=()=>['0 0 1600 900',rc(0,0,1600,900,'#2b2520')+rc(0,700,1600,200,'#4a3f30')+rc(120,140,300,260,'#6f8fb0',I,14)+ln('M270 140V400M120 270H420',I,10)+rc(1220,300,200,400,'#5b4330')+man(480)+man(800)+man(1100)];
+const cam=(x,y,a=0)=>`<g transform="translate(${x} ${y}) rotate(${a})">`+rc(-26,-16,44,32,I)+`<path d="M18 -8L36 -18V18L18 8Z" fill="${I}"/>`+ci(-14,-26,10,G)+ci(10,-26,10,G)+`</g>`;
+const box=(c)=>['0 0 320 180',c];
+const two=(a,b,l='1',r='2')=>box(rc(10,30,135,100,'#26303d',I,2)+rc(175,30,135,100,'#26303d',I,2)+a+b+tx(77,155,l)+tx(242,155,r));
+const face=(x,y,r=22,e=0)=>ci(x,y,r,'#e8c39e')+ci(x-r/3+e,y-3,3,'#241a12')+ci(x+r/3+e,y-3,3,'#241a12')+ln(`M${x-7} ${y+9}h14`,'#8a5a3c',2);
+const lamp=(x,y,t)=>ci(x,y,13,'#f2d79a')+ln(`M${x} ${y}L${x+(160-x)*.55} ${y+(80-y)*.55}`,'#f2d79a',3,'stroke-dasharray="6 6"')+tx(x,y>100?y+30:y-20,t,I,13);
+const FIG={
+  'Campo lunghissimo':()=>shot(-2300,3900),
+  'Campo lungo':()=>shot(-280,1300),
+  'Campo medio':()=>shot(90,800),
+  'Campo totale':room,
+  'Figura intera':()=>shot(260,480),
+  'Piano americano':()=>shot(282,322),
+  'Mezza figura':()=>shot(284,236),
+  'Mezzo primo piano':()=>shot(288,172),
+  'Primo piano':()=>shot(290,135),
+  'Primissimo piano':()=>shot(312,74),
+  'Particolare':()=>shot(328,30,783),
+  'Dettaglio':()=>shot(496,34,869),
+  'Panoramica':()=>box(cam(100,110)+ln('M100 126L80 165M100 126L120 165M100 126V165',G)+arrow('M150 60Q185 100 150 145',150,145,125)+tx(235,105,'ruota sul suo asse',I)),
+  'Carrellata':()=>box(ln('M30 140H290M30 150H290',G)+cam(90,115)+ci(75,135,6,G)+ci(105,135,6,G)+arrow('M140 100H260',260,100,0)+tx(160,40,'il carrello si sposta',I)),
+  'Travelling':()=>box(ln('M40 160H130M85 160V130L190 55',G,6)+cam(205,50)+arrow('M250 130V40',250,40,-90)+arrow('M110 30H175',175,30,0)),
+  'Macchina a mano':()=>box(cam(70,90,-8)+arrow('M120 95l20-24 20 36 22-42 22 38 20-28 26 14',250,89,28)+tx(160,155,'movimento a scossoni',I)),
+  'Carrellata ottica (zoom)':()=>box(rc(40,20,240,135,'none',G,3)+rc(100,54,120,68,'none',O,3)+face(160,88,20)+arrow('M46 26L90 50',90,50,29)+arrow('M274 26L230 50',230,50,151)+arrow('M46 149L90 126',90,126,-28)+arrow('M274 149L230 126',230,126,-152)),
+  'Stacco':()=>two(face(77,80),ln('M205 110l35-60 35 60z',O),'piano A','piano B, subito'),
+  'Dissolvenza':()=>box(rc(20,30,170,100,'#26303d',I,2)+face(80,80)+`<g opacity=".55">`+rc(130,45,170,100,'#4a3f30',O,2)+ln('M185 125l35-60 35 60z',O)+`</g>`+tx(160,170,'incrociata: si sovrappongono',I)),
+  'Iris e tendina':()=>two(rc(10,30,135,100,'#000')+ci(77,80,38,'#26303d',O,3)+face(77,80),rc(175,30,70,100,'#4a3f30')+ln('M245 30V130',O)+arrow('M255 80H295',295,80,0),'iris','tendina'),
+  'Raccordo di sguardo':()=>two(face(65,80,24,6)+arrow('M100 75H135',135,75,0),rc(228,65,30,36,O)+ln('M258 72q16 10 0 22',O),'guarda','che cosa vede'),
+  'Raccordo di movimento':()=>two(rc(90,40,30,80,'#5b4330')+face(55,70,16)+ln('M55 86V120M55 95L92 82'),rc(200,40,50,80,'#191613',I,2)+face(270,70,16)+ln('M270 86V120M270 95L250 82'),'apre la porta…','…ed entra'),
+  "Raccordo sull’asse":()=>two(ci(77,70,12,'#e8c39e')+ln('M77 82V110M62 90h30M77 110l-12 18M77 110l12 18'),face(242,80,34),'lontano','più vicino'),
+  'Regola dei 180 gradi':()=>box(ln('M20 70H300',O,3,'stroke-dasharray="8 7"')+ci(105,70,15,'#e8c39e')+ci(215,70,15,'#e8c39e')+tx(105,45,'A',I)+tx(215,45,'B',I)+cam(90,135,-60)+cam(230,135,-120)+tx(160,140,'✓ lato giusto',I)+tx(160,22,'✗ non oltrepassare la linea',R)),
+  'Fuori campo':()=>box(rc(60,25,200,120,'#26303d',I,2)+face(100,80,22,7)+arrow('M135 75H245',245,75,0)+ci(292,80,20,'none',O,3)+tx(292,86,'?',O,18)+tx(160,168,'in campo',I)+tx(292,125,'fuori')),
+  'Soggettiva':()=>two(face(77,80,24,6),ln('M185 80q57-55 114 0q-57 55-114 0z',I,2)+rc(230,62,26,34,O),'oggettiva: chi guarda','soggettiva: ciò che vede'),
+  'Key light, fill light, back light':()=>box(ci(160,80,22,'#e8c39e')+cam(160,155,-90)+lamp(60,135,'key')+lamp(265,135,'fill')+lamp(232,35,'back')),
+};
+$('glist').querySelectorAll('.voce').forEach(d=>{
+  const t=d.querySelector('h3').textContent,f=FIG[t];
+  if(!f)return;
+  const [vb,body]=f();
+  d.insertAdjacentHTML('beforeend',`<svg class="fig" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Schema: ${t}">${body}</svg>`);
+});
+
+// torna su
+const su=document.createElement('button');su.type='button';su.id='su';su.textContent='↑';su.hidden=true;su.setAttribute('aria-label','Torna su');
+su.onclick=()=>scrollTo({top:0,behavior:calm?'auto':'smooth'});document.body.append(su);
+addEventListener('scroll',()=>su.hidden=scrollY<600,{passive:true});
+
+addEventListener('hashchange',()=>travel(nearest(parseInt(location.hash.slice(1),10)||1895)));
+travel(nearest(parseInt(location.hash.slice(1),10)||1895),true);
+if(tabs.some(t=>t.dataset.view===store.get('vista')))view(store.get('vista'));
+</script>
+</body>
+</html>
